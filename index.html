@@ -459,6 +459,11 @@ textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; 
 .rank-t { width: 100%; table-layout: fixed; } .rank-t th, .rank-t td { padding: 7px 4px; font-size: 12.5px; }
 .rank-t th:first-child, .rank-t td:first-child { width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rank-t td.num { font-size: 12.5px; }
+.h-tools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
+.h-tools > b { grid-column: 1 / -1; font-size: 14px; }
+.h-tools button { text-align: left; padding: 10px 12px; border-radius: 12px; font-weight: 700; font-size: 13.5px; line-height: 1.35; }
+.h-tools button small { display: block; font-weight: 500; font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+@media (max-width: 560px) { .h-tools { grid-template-columns: 1fr; } }
 /* 보유 기간 시뮬레이터 · 변동성 날씨 · 원금 회복 */
 .lev-sim, .lev-rec { background: var(--soft); border-radius: 14px; padding: 12px 14px; margin: 14px 0 6px; }
 .lev-sim h3, .lev-rec h3 { margin: 0 0 4px; font-size: 15px; }
@@ -3931,14 +3936,25 @@ function renderReport() {
   });
 }
 // 홈: 처음 온 사람에게 보여줄 이번 달 레버리지 성적 순위
+let rankAll = false;
 function levRankHTML(n = 21) {
-  const pick = ["BITX", "SOXL", "TQQQ", "TSLL", "NVDL", "ETHU", "MSTU", "SQQQ", "122630", "252670", "233740"].concat(LEV_ETFS.filter(([s]) => /단일종목/.test(LEV_NAME[s] || "")).map(([s]) => s));
-  const rows = [...new Set(pick)].filter(levHas).map(s => levReport(s, n)).filter(Boolean).sort((a, b) => a.decay - b.decay).slice(0, 8);
-  if (!rows.length) return "";
-  return `<div class="rank"><b>최근 1달 레버리지 성적표</b><small>변동성 손실이 큰 순서 · 누르면 자세히</small>
+  // 지원하는 레버리지·인버스 ETF 전부를 변동성 손실이 큰 순서로 (처음엔 8개, 버튼으로 전부)
+  const all = LEV_ETFS.map(([s]) => s).filter(levHas).map(s => levReport(s, n)).filter(Boolean).sort((a, b) => a.decay - b.decay);
+  if (!all.length) return "";
+  const rows = rankAll ? all : all.slice(0, 8);
+  return `<div class="rank"><b>최근 1달 레버리지 성적표</b><small>지원 ETF ${all.length}종 · 변동성 손실이 큰 순서 · 누르면 자세히</small>
     <table class="trades rank-t"><thead><tr><th>ETF</th><th class="r">기초자산</th><th class="r">ETF</th><th class="r">변동성 손익</th></tr></thead><tbody>
     ${rows.map(r => `<tr data-rep="${r.sym}"><td>${esc(levName(r.sym))}<small>${LEV_U[LEV_MAP[r.sym].u].ko} ${r.L > 0 ? r.L + "배" : "인버스 " + -r.L + "배"}</small></td><td class="r num ${r.u >= 0 ? "pos" : "neg"}">${pctS(r.u)}</td><td class="r num ${r.e >= 0 ? "pos" : "neg"}">${pctS(r.e)}</td><td class="r num ${r.decay >= 0 ? "pos" : "neg"}">${r.decay >= 0 ? "+" : ""}${fmt(r.decay * 100)}%p</td></tr>`).join("")}
-    </tbody></table></div>`;
+    </tbody></table>
+    ${all.length > 8 ? `<div class="btns"><button type="button" data-rankall>${rankAll ? "8개만 보기" : `${all.length}종 모두 보기`}</button></div>` : ""}
+    <div class="h-tools"><b>레버리지 탭의 새 도구</b>
+      <button type="button" data-tool="sim">🎲 보유 기간 시뮬레이터<small>아무 날에 사서 들고 있었다면</small></button>
+      <button type="button" data-tool="wx">🌦️ 변동성 손실 예보<small>1달 뒤 얼마나 녹을까</small></button>
+      <button type="button" data-tool="rec">🩹 원금 회복 계산기<small>원금까지 얼마나 올라야 할까</small></button></div></div>`;
+}
+function openTool(t) {
+  goTab("lev");
+  setTimeout(() => { renderReport(); const el = t === "wx" ? document.getElementById("levWeather") : document.querySelector(t === "sim" ? ".lev-sim" : ".lev-rec"); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); track("tool_open", { t }); }, 80);
 }
 function openReport(sym) { repState.sym = sym; goTab("lev"); setTimeout(() => { renderReport(); document.getElementById("levReport").scrollIntoView({ behavior: "smooth", block: "start" }); }, 50); }
 function renderHomeLev() {
@@ -3966,6 +3982,8 @@ function renderHomeLev() {
   }
   box.querySelectorAll("[data-golev]").forEach(b => b.addEventListener("click", () => goTab("lev")));
   box.querySelectorAll("[data-rep]").forEach(tr => tr.addEventListener("click", () => openReport(tr.dataset.rep)));
+  box.querySelectorAll("[data-rankall]").forEach(b => b.addEventListener("click", () => { rankAll = !rankAll; renderHomeLev(); }));
+  box.querySelectorAll("[data-tool]").forEach(b => b.addEventListener("click", () => openTool(b.dataset.tool)));
 }
 function renderLevResults() {
   renderHomeLev();
