@@ -3190,6 +3190,13 @@ const levH = sym => (LEV_MAP[sym] && LEV_MAP[sym].kr ? levHist && levHist.kr : l
 const levHas = sym => { const H = levH(sym); return !!(H && H.etf && H.etf[sym]); };
 const levPx = (sym, v) => LEV_MAP[sym] && LEV_MAP[sym].kr ? `${Math.round(v).toLocaleString("ko-KR")}원` : usd(v);
 const levOpt = (s, u, L) => `${levName(s)}${LEV_NAME[s] ? "" : ""} · ${LEV_U[u].ko} ${L > 0 ? L + "배" : "인버스 " + -L + "배"}`;
+// 목록 순서: 지수 ETF(미국 → 국내) → 개별종목(미국 → 국내) → 코인
+const LEV_IDX = new Set(["QQQ", "SPY", "SOXX", "XLK", "IWM", "XBI", "TLT", "069500", "229200"]);
+const LEV_GRP = [["idx", "지수 ETF"], ["stock", "개별종목"], ["coin", "코인"]];
+const levGrp = u => LEV_IDX.has(u) ? "idx" : LEV_U[u] && LEV_U[u].crypto ? "coin" : "stock";
+const levSorted = (has) => LEV_ETFS.filter(([s]) => !has || levHas(s)).map((e, i) => [e, i])
+  .sort(([a, i], [b, j]) => (LEV_GRP.findIndex(g => g[0] === levGrp(a[1])) - LEV_GRP.findIndex(g => g[0] === levGrp(b[1]))) || (!!a[4] - !!b[4]) || i - j).map(([e]) => e);
+const levOpts = (sel, has) => { const list = levSorted(has); return LEV_GRP.map(([k, t]) => { const g = list.filter(e => levGrp(e[1]) === k); return g.length ? `<optgroup label="${t}">${g.map(([s, u, L]) => `<option value="${s}"${s === sel ? " selected" : ""}>${levOpt(s, u, L)}</option>`).join("")}</optgroup>` : ""; }).join(""); };
 const levGuess = name => (LEV_ETFS.find(([, , , re]) => re.test(name)) || [])[0] || "";
 const usd = (v, d) => "$" + (d != null ? v.toFixed(d) : v >= 1000 ? Math.round(v).toLocaleString("en-US") : v >= 1 ? v.toFixed(2) : v.toPrecision(4));
 const pctS = v => `${v >= 0 ? "+" : ""}${fmt(v * 100)}%`;
@@ -3495,7 +3502,7 @@ function levImportHTML() {
   const a = lastTrade && !lastTrade.isSample ? lastTrade.a : null;
   const cap = `<label class="file-btn lev-cap">토스 주문내역 불러오기<input type="file" id="levToss" accept="image/*" multiple></label>`;
   if (!a || !a.openPos.length) return `<div class="lev-imp-empty">${cap}<p class="fine" style="margin:6px 0 12px">주문내역 캡처를 올리면 매수일과 단가를 읽어 와요.</p></div>`;
-  const opts = sel => `<option value="">레버리지 아님</option>${LEV_ETFS.map(([s, u, L]) => `<option value="${s}"${s === sel ? " selected" : ""}>${levOpt(s, u, L)}</option>`).join("")}`;
+  const opts = sel => `<option value="">레버리지 아님</option>${levOpts(sel)}`;
   const rows = a.openPos.map(p => ({ p, sel: levState.map[p.name] ?? levGuess(p.name) }));
   const found = rows.filter(r => r.sel).length;
   return `${cap}<details class="lev-imp"${found ? " open" : ""}><summary>습관 탭 보유 종목에서 불러오기 ${found ? `<span class="pill good">${found}개 찾음</span>` : ""}</summary>
@@ -3536,7 +3543,7 @@ function renderLev() {
   if (ed) { document.getElementById("levEditSum").textContent = real ? `매수 기록 보기·고치기 (${pos.length}건)` : "매수 기록"; if (ed.dataset.init !== String(real)) { ed.open = !real; ed.dataset.init = String(real); } }
   const minD = "2015-01-01", maxD = today();     // 2년보다 오래된 건 오래된 기록을 따로 받아서 계산
   list.innerHTML = pos.map((p, k) => `<li class="lev-item" data-k="${k}">
-      <div class="lev-row1"><select data-f="sym" aria-label="ETF">${LEV_ETFS.map(([s, u, L]) => `<option value="${s}"${s === p.sym ? " selected" : ""}>${levOpt(s, u, L)}</option>`).join("")}</select>
+      <div class="lev-row1"><select data-f="sym" aria-label="ETF">${levOpts(p.sym)}</select>
         <button type="button" class="x" data-del="${k}" aria-label="삭제">×</button></div>
       <div class="lev-row2">
         <label>매수일<input data-f="date" type="date" value="${esc(p.date)}" min="${minD}" max="${maxD}"></label>
@@ -3573,7 +3580,7 @@ function renderScen() {
   if (levHist && !levSample) { const g = levCompute(levState.pos).ok.find(x => x.sym === sym); if (g && g.val > 0) { val = g.val; mine = true; } }
   box.innerHTML = `<h2>시나리오</h2>
     <div class="al-grid">
-      <label>ETF<select id="scSym">${LEV_ETFS.map(([s, u, l]) => `<option value="${s}"${s === sym ? " selected" : ""}>${levOpt(s, u, l)}</option>`).join("")}</select></label>
+      <label>ETF<select id="scSym">${levOpts(sym)}</select></label>
       <label>날마다 움직임 (%, 쉼표로)<input id="scMoves" value="${esc(scenState.moves)}" inputmode="text" placeholder="10, -10"></label>
     </div>
     <div class="g-quick sc-pre" role="group" aria-label="자주 쓰는 시나리오">${SCEN_PRESETS.map(([t, v]) => `<button type="button" data-mv="${v}">${t}</button>`).join("")}</div>
@@ -3597,7 +3604,7 @@ function levNowKrw(sym) {
 }
 function levAdd() {
   if (levSample) levState.pos = [];
-  levState.pos.push({ id: Math.random().toString(36).slice(2, 9), sym: "BITX", date: today(), qty: 1, price: levNowKrw("BITX") || 10000, cur: "KRW" });
+  levState.pos.push({ id: Math.random().toString(36).slice(2, 9), sym: "TQQQ", date: today(), qty: 1, price: levNowKrw("TQQQ") || 10000, cur: "KRW" });
   levSave(); renderLev(); levRefresh(true); track("lev_add");
 }
 // ----- 매매일지처럼: 카드에서 + 매수 / − 매도 -----
@@ -3897,10 +3904,10 @@ function renderReport() {
   const box = document.getElementById("levReport"); if (!box) return;
   if (!levHist) { box.innerHTML = `<p class="sub" style="margin:0">성적표를 불러오는 중이에요…</p>`; return; }
   const mine = [...new Set(levPositions().map(p => p.sym))].filter(levHas);
-  const sym = levHas(repState.sym) ? repState.sym : mine[0] || "BITX";
+  const sym = levHas(repState.sym) ? repState.sym : mine[0] || "TQQQ";
   const r = levReport(sym, repState.n), m = LEV_MAP[sym], uName = LEV_U[m.u].ko, nm = levName(sym);
   box.innerHTML = `<h2>기간별 성적</h2>
-    <div class="rep-ctl"><select id="repSym" aria-label="ETF 고르기">${LEV_ETFS.filter(([s]) => levHas(s)).map(([s, u, L]) => `<option value="${s}"${s === sym ? " selected" : ""}>${levOpt(s, u, L)}</option>`).join("")}</select>
+    <div class="rep-ctl"><select id="repSym" aria-label="ETF 고르기">${levOpts(sym, true)}</select>
       <div class="g-quick rep-per" role="group" aria-label="기간">${REP_PERIODS.map(([t, n]) => `<button type="button" data-n="${n}"${n === repState.n ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"'}>${t}</button>`).join("")}</div></div>
     ${r ? `<p class="rep-line">${r.d0.slice(5).replace("-", "/")} 매수 · ${josa(uName, "은는")} <b class="num ${r.u >= 0 ? "pos" : "neg"}">${pctS(r.u)}</b>, ${josa(nm, "은는")} <b class="num ${r.e >= 0 ? "pos" : "neg"}">${pctS(r.e)}</b></p>
     <dl class="lev-rows">
