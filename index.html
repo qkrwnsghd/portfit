@@ -482,12 +482,22 @@ details.basis code { font-family: var(--font-num); font-size: 12px; color: var(-
 .h-more button:last-child { border-bottom: 0; }
 .h-more button span { font-size: 13px; font-weight: 500; color: var(--muted); white-space: nowrap; }
 .h-more button:hover span { color: var(--accent); }
+.lab-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; background: var(--soft); border-radius: 12px; padding: 4px; margin: 4px 0 12px; }
+.lab-tabs button { border: 0; background: transparent; border-radius: 9px; padding: 8px 4px; font-weight: 700; font-size: 13.5px; color: var(--muted); }
+.lab-tabs button.on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+.lab-ctl { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+.lab-ctl select, .lab-ctl input { width: 100%; border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; min-width: 0; }
+.lab-ctl label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); min-width: 0; }
+.cmp-t { width: 100%; table-layout: fixed; } .cmp-t th, .cmp-t td { padding: 8px 4px; font-size: 13px; } .cmp-t th:first-child, .cmp-t td:first-child { width: 34%; }
+.cmp-t th:not(:first-child) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cmp-t td b.win { color: var(--accent); }
+.dd-t { width: 100%; table-layout: fixed; } .dd-t th, .dd-t td { padding: 8px 4px; font-size: 12.5px; } .dd-t td small { display: block; font-size: 11px; color: var(--muted); }
 .h-div { border: 0; border-top: 1px solid var(--line); margin: 16px 0 14px; }
 .h-tools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
 .h-tools > b { grid-column: 1 / -1; font-size: 14px; }
 .h-tools button { text-align: left; padding: 10px 12px; border-radius: 12px; font-weight: 700; font-size: 13.5px; line-height: 1.35; }
 .h-tools button small { display: block; font-weight: 500; font-size: 11.5px; color: var(--muted); margin-top: 2px; }
-@media (max-width: 560px) { .h-tools { grid-template-columns: 1fr; } }
+@media (max-width: 560px) { .h-tools { grid-template-columns: 1fr 1fr; } }
 /* 보유 기간 시뮬레이터 · 변동성 날씨 · 원금 회복 */
 .lev-sim, .lev-rec { background: var(--soft); border-radius: 14px; padding: 12px 14px; margin: 14px 0 6px; }
 .lev-sim h3, .lev-rec h3 { margin: 0 0 4px; font-size: 15px; }
@@ -750,6 +760,7 @@ footer a { color: var(--accent); }
     <div class="results">
       <section class="panel lev-rep" id="levReport" aria-label="레버리지 ETF 성적표"></section>
       <section class="panel" id="levWeather" aria-label="변동성 손실 예보"></section>
+      <section class="panel" id="levLab" aria-label="비교·적립·하락장"></section>
       <div class="results" id="levResults"></div>
       <section class="panel" id="alertBox" aria-labelledby="al-title"></section>
       <section class="panel" id="scenBox"></section>
@@ -3919,9 +3930,107 @@ function renderWeather() {
     ${show.map(r => { const [c, t] = WX_LEVEL(r.d); return `<tr data-rep="${r.sym}"><td><i class="wx-dot ${c}" title="${t}"></i>${esc(levName(r.sym))}<small>${LEV_U[r.m.u].ko} ${r.m.L > 0 ? r.m.L + "배" : "인버스 " + -r.m.L + "배"}</small></td><td class="r num">±${fmt(r.sd * 100)}%</td><td class="r num neg">-${fmt(r.d * 100)}%</td></tr>`; }).join("")}
     </tbody></table>
     ${rows.length > 10 ? `<div class="btns"><button type="button" id="wxMore">${wxAll ? "접기" : `전체 ${rows.length}종`}</button></div>` : ""}
-    <p class="fine">최근 21거래일 기준 · 위험 3% 이상, 주의 1~3%</p>${whyHTML(["drag"])}`;
+    <p class="fine">최근 21거래일 기준 · 위험 3% 이상, 주의 1~3%</p><div class="btns"><button type="button" id="wxAlert">위험해지면 알림 받기</button></div>${whyHTML(["drag"])}`;
   box.querySelectorAll("[data-rep]").forEach(tr => tr.addEventListener("click", () => { repState.sym = tr.dataset.rep; renderReport(); document.getElementById("levReport").scrollIntoView({ behavior: "smooth", block: "start" }); track("wx_open", { s: tr.dataset.rep }); }));
   const mb = document.getElementById("wxMore"); if (mb) mb.addEventListener("click", () => { wxAll = !wxAll; renderWeather(); });
+  const wa = document.getElementById("wxAlert"); if (wa) wa.addEventListener("click", () => { alState.prefill = { sym: repState.sym || "TQQQ", kind: "vx" }; renderAlerts(); const f = document.querySelector("#alertBox details.al-form"); if (f) { f.open = true; f.scrollIntoView({ behavior: "smooth", block: "start" }); } });
+  renderLab();
+}
+
+// ----- 비교 · 매달 적립 · 하락장 테스트 -----
+const labState = { tab: "cmp", a: "TQQQ", b: "QLD", n: 252, sym: "TQQQ", amt: 100000, dn: 252 };
+const LAB_TABS = [["cmp", "두 ETF 비교"], ["dca", "매달 적립"], ["dd", "하락장 테스트"]];
+const symSel = (id, sel) => `<select id="${id}" aria-label="ETF">${levOpts(sel, true)}</select>`;
+const perSel = (id, sel, list) => `<select id="${id}" aria-label="기간">${list.map(([t, n]) => `<option value="${n}"${n === sel ? " selected" : ""}>${t}</option>`).join("")}</select>`;
+function levMdd(vals) { let pk = -Infinity, m = 0; for (const v of vals) { pk = Math.max(pk, v); m = Math.min(m, v / pk - 1); } return m; }
+function lineChart(series, d0, d1) {
+  const W = 640, Ht = 190, Lm = 48, R = 10, T = 12, B = 22, all = series.flatMap(s => s.v), lo = Math.min(...all), hi = Math.max(...all), pad = (hi - lo) * 0.08 || 0.01, y0 = lo - pad, y1 = hi + pad;
+  const Y = v => T + (1 - (v - y0) / (y1 - y0)) * (Ht - T - B), lbl = v => Math.abs(v) >= 1e4 ? `${fmt(v / 1e4, 0)}만` : `${fmt(v * 100, 0)}%`;
+  return `<svg class="g-chart" viewBox="0 0 ${W} ${Ht}" role="img" aria-label="비교 그래프">
+    <text x="${Lm - 6}" y="${Y(hi) + 4}" text-anchor="end" font-size="11" fill="var(--muted)">${lbl(hi)}</text><text x="${Lm - 6}" y="${Y(lo) + 4}" text-anchor="end" font-size="11" fill="var(--muted)">${lbl(lo)}</text>
+    ${series.map(s => `<polyline points="${s.v.map((v, i) => `${(Lm + i / Math.max(1, s.v.length - 1) * (W - Lm - R)).toFixed(1)},${Y(v).toFixed(1)}`).join(" ")}" fill="none" stroke="${s.c}" stroke-width="${s.w || 2}"${s.dash ? ` stroke-dasharray="${s.dash}"` : ""}/>`).join("")}
+    <text x="${Lm}" y="${Ht - 6}" font-size="11" fill="var(--muted)">${d0.slice(2).replace(/-/g, ".")}</text><text x="${W - R}" y="${Ht - 6}" text-anchor="end" font-size="11" fill="var(--muted)">${d1.slice(2).replace(/-/g, ".")}</text></svg>`;
+}
+const lvTxt = sym => { const L = LEV_MAP[sym].L; return `${LEV_U[LEV_MAP[sym].u].ko} ${L > 0 ? L + "배" : "인버스 " + -L + "배"}`; };
+function cmpHTML() {
+  const { a, b, n } = labState, ra = levReport(a, n), rb = levReport(b, n);
+  const ctl = `<div class="lab-ctl"><label>A${symSel("labA", a)}</label><label>B${symSel("labB", b)}</label></div><div class="lab-ctl"><label>기간${perSel("labN", n, REP_PERIODS.slice(1))}</label></div>`;
+  if (!ra || !rb) return ctl + `<p class="fine">기록이 부족해요. 기간을 줄여 보세요.</p>`;
+  const md = r => levMdd(r.pts.map(p => 1 + p.e)), win = (x, y, hiGood = true) => (hiGood ? x > y : x < y) ? ` class="win"` : "";
+  const row = (k, fa, fb, va, vb, hiGood) => `<tr><td>${k}</td><td class="r num"><b${win(va, vb, hiGood)}>${fa}</b></td><td class="r num"><b${win(vb, va, hiGood)}>${fb}</b></td></tr>`;
+  const sdA = levVol(levH(a), LEV_MAP[a].u), sdB = levVol(levH(b), LEV_MAP[b].u), mA = md(ra), mB = md(rb);
+  const pp = v => `${v >= 0 ? "+" : ""}${fmt(v * 100)}%p`;
+  return ctl + `<table class="trades cmp-t"><thead><tr><th></th><th class="r">${esc(levName(a))}</th><th class="r">${esc(levName(b))}</th></tr></thead><tbody>
+    <tr><td>종류</td><td class="r"><small>${lvTxt(a)}</small></td><td class="r"><small>${lvTxt(b)}</small></td></tr>
+    ${row("수익률", pctS(ra.e), pctS(rb.e), ra.e, rb.e, true)}
+    ${row("변동성 손익", pp(ra.decay), pp(rb.decay), ra.decay, rb.decay, true)}
+    ${row("최대 낙폭", pctS(mA), pctS(mB), mA, mB, true)}
+    ${row("100만 원", won(1e6 * (1 + ra.e)), won(1e6 * (1 + rb.e)), ra.e, rb.e, true)}
+    ${sdA && sdB ? row("1개월 예상 손실", `-${fmt(levDrag(LEV_MAP[a].L, sdA, 21) * 100)}%`, `-${fmt(levDrag(LEV_MAP[b].L, sdB, 21) * 100)}%`, levDrag(LEV_MAP[a].L, sdA, 21), levDrag(LEV_MAP[b].L, sdB, 21), false) : ""}
+    </tbody></table>
+    ${lineChart([{ v: rb.pts.map(p => p.e), c: "var(--c2)", dash: "5 4" }, { v: ra.pts.map(p => p.e), c: "var(--accent)", w: 2.25 }], ra.d0 < rb.d0 ? rb.d0 : ra.d0, ra.d1)}
+    <p class="fine"><span style="color:var(--accent)">━</span> ${esc(levName(a))} · <span style="color:var(--c2)">╍</span> ${esc(levName(b))}${ra.short || rb.short ? " · 한쪽 기록이 짧아요" : ""}</p>
+    ${whyHTML(["ret", "decay", "drag"], LEV_MAP[a].L)}`;
+}
+function dcaHTML() {
+  const { sym, amt, dn } = labState, H = levH(sym), m = LEV_MAP[sym], e = H.etf[sym].c, U = H.under[m.u];
+  const ctl = `<div class="lab-ctl"><label>ETF${symSel("labSym", sym)}</label><label>매달${`<span class="g-in"><input id="labAmt" type="number" inputmode="numeric" min="10000" step="10000" value="${amt}"><span>원</span></span>`}</label></div>
+    <div class="lab-ctl"><label>기간${perSel("labDn", dn, [["6달", 126], ["1년", 252], ["2년", 480]])}</label></div>`;
+  let T = e.length - 1; while (T > 0 && !(e[T] && U[T])) T--;
+  let i0 = Math.max(0, T - dn); while (i0 < T && !(e[i0] && U[i0])) i0++;
+  if (T - i0 < 42) return ctl + `<p class="fine">기록이 부족해요.</p>`;
+  let qe = 0, qu = 0, paid = 0; const ve = [], vu = [], vp = [];
+  for (let j = i0; j <= T; j++) {
+    if (!(e[j] && U[j])) continue;
+    if ((j - i0) % 21 === 0) { qe += amt / e[j]; qu += amt / U[j]; paid += amt; }
+    ve.push(qe * e[j]); vu.push(qu * U[j]); vp.push(paid);
+  }
+  const E = ve.at(-1), Uv = vu.at(-1), times = Math.round(paid / amt), mdd = levMdd(ve.map((v, i) => v / vp[i]));
+  const r = (v, b) => `<dd class="num ${v - b >= 0 ? "pos" : "neg"}">${won(v)}<small class="dd-sub">${pctS(v / b - 1)}</small></dd>`;
+  return ctl + `<p class="rep-line">${H.dates[i0].replace(/-/g, ".")}부터 ${times}번, 총 ${won(paid)}</p>
+    <dl class="lev-rows">
+      <div><dt>${esc(levName(sym))}</dt>${r(E, paid)}</div>
+      <div><dt>${LEV_U[m.u].ko} 1배였다면</dt>${r(Uv, paid)}</div>
+      <div><dt>차이</dt><dd class="num ${E - Uv >= 0 ? "pos" : "neg"}">${wonS(E - Uv)}</dd></div>
+      <div><dt>최대 낙폭 <small>평가액 ÷ 넣은 돈 기준</small></dt><dd class="num neg">${pctS(mdd)}</dd></div>
+    </dl>
+    ${lineChart([{ v: vp, c: "var(--muted)", dash: "2 3", w: 1.5 }, { v: vu, c: "var(--c2)", dash: "5 4" }, { v: ve, c: "var(--accent)", w: 2.25 }], H.dates[i0], H.dates[T])}
+    <p class="fine"><span style="color:var(--accent)">━</span> ${esc(levName(sym))} · <span style="color:var(--c2)">╍</span> 1배 · <span style="color:var(--muted)">┅</span> 넣은 돈 · 21거래일마다 종가 매수, 분배금·수수료·환율 제외</p>`;
+}
+function ddHTML() {
+  const { sym } = labState, H = levH(sym), m = LEV_MAP[sym], e = H.etf[sym].c, U = H.under[m.u];
+  const ctl = `<div class="lab-ctl"><label>ETF${symSel("labSym", sym)}</label></div>`;
+  const ix = []; for (let j = 0; j < e.length; j++) if (e[j] && U[j]) ix.push(j);
+  if (ix.length < 60) return ctl + `<p class="fine">기록이 부족해요.</p>`;
+  // 기초자산 고점 → 저점 구간 찾기 (10% 이상 하락)
+  const eps = []; let pk = ix[0], tr = ix[0], inDd = false;
+  for (const j of ix) {
+    if (U[j] >= U[pk]) { if (inDd && U[tr] / U[pk] - 1 <= -0.1) eps.push({ pk, tr, rec: j }); pk = j; tr = j; inDd = false; }
+    else { inDd = true; if (U[j] < U[tr]) tr = j; }
+  }
+  if (inDd && U[tr] / U[pk] - 1 <= -0.1) eps.push({ pk, tr, rec: null });
+  const days = (a, b) => b == null ? null : ix.indexOf(b) - ix.indexOf(a);
+  const recE = ep => { for (const j of ix) if (j > ep.tr && e[j] >= e[ep.pk]) return j; return null; };
+  const rows = eps.map(ep => ({ ...ep, du: U[ep.tr] / U[ep.pk] - 1, de: e[ep.tr] / e[ep.pk] - 1, re: recE(ep) })).sort((x, y) => x.du - y.du).slice(0, 4);
+  const inv = m.L < 0;
+  if (!rows.length) return ctl + `<p class="fine">기록 안에서 ${LEV_U[m.u].ko}가 10% 넘게 빠진 적이 없어요.</p>`;
+  const dd = (a, b) => { const n = days(a, b); return n == null ? `<b class="neg">아직</b>` : `${n}일`; };
+  return ctl + `<p class="sub" style="margin:0 0 6px">${LEV_U[m.u].ko}가 10% 넘게 빠졌던 구간${inv ? " (인버스는 이때 오르는 쪽)" : ""}</p>
+    <table class="trades dd-t"><thead><tr><th>구간</th><th class="r">${LEV_U[m.u].ko.replace(/\(.*\)/, "")}</th><th class="r">${esc(levName(sym))}</th><th class="r">회복</th></tr></thead><tbody>
+    ${rows.map(r => `<tr><td>${H.dates[r.pk].slice(2).replace(/-/g, ".")}<small>→ ${H.dates[r.tr].slice(2).replace(/-/g, ".")}</small></td><td class="r num neg">${pctS(r.du)}</td><td class="r num ${r.de >= 0 ? "pos" : "neg"}">${pctS(r.de)}</td><td class="r num">${dd(r.pk, r.rec)}<small>ETF ${dd(r.pk, r.re)}</small></td></tr>`).join("")}
+    </tbody></table>
+    <p class="fine">회복: 고점부터 다시 고점 가격을 넘기까지 걸린 거래일. 윗줄은 기초자산, 아랫줄은 ETF. 분배금 제외.</p>`;
+}
+function renderLab() {
+  const box = document.getElementById("levLab"); if (!box) return;
+  if (!levHist) { box.innerHTML = ""; return; }
+  for (const k of ["a", "b", "sym"]) if (!levHas(labState[k])) labState[k] = "TQQQ";
+  const t = labState.tab;
+  box.innerHTML = `<div class="lab-tabs" role="tablist">${LAB_TABS.map(([k, n]) => `<button type="button" role="tab" data-lab="${k}"${k === t ? ' class="on" aria-selected="true"' : ' aria-selected="false"'}>${n}</button>`).join("")}</div>
+    ${t === "cmp" ? cmpHTML() : t === "dca" ? dcaHTML() : ddHTML()}`;
+  box.querySelectorAll("[data-lab]").forEach(b => b.addEventListener("click", () => { labState.tab = b.dataset.lab; renderLab(); track("lab_" + labState.tab); }));
+  const on = (id, k, num) => { const el = document.getElementById(id); if (el) el.addEventListener("change", () => { const v = num ? +el.value : el.value; if (num && !(v > 0)) return; labState[k] = v; renderLab(); }); };
+  on("labA", "a"); on("labB", "b"); on("labN", "n", true); on("labSym", "sym"); on("labAmt", "amt", true); on("labDn", "dn", true);
 }
 const repUrl = sym => `https://qkrwnsghd.github.io/portfit/etf/${encodeURIComponent(sym)}/`;
 function renderReport() {
@@ -4010,11 +4119,15 @@ function levRankHTML(n = 21) {
     <div class="h-tools">
       <button type="button" data-tool="sim">보유 기간별 성적</button>
       <button type="button" data-tool="wx">변동성 예보</button>
-      <button type="button" data-tool="rec">원금 회복 계산</button></div></div>`;
+      <button type="button" data-tool="rec">원금 회복 계산</button>
+      <button type="button" data-tool="cmp">두 ETF 비교</button>
+      <button type="button" data-tool="dca">매달 적립</button>
+      <button type="button" data-tool="dd">하락장 테스트</button></div></div>`;
 }
 function openTool(t) {
   goTab("lev");
-  setTimeout(() => { renderReport(); const el = t === "wx" ? document.getElementById("levWeather") : document.querySelector(t === "sim" ? ".lev-sim" : ".lev-rec"); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); track("tool_open", { t }); }, 80);
+  setTimeout(() => { renderReport(); if (["cmp", "dca", "dd"].includes(t)) { labState.tab = t; renderLab(); }
+    const el = t === "wx" ? document.getElementById("levWeather") : ["cmp", "dca", "dd"].includes(t) ? document.getElementById("levLab") : document.querySelector(t === "sim" ? ".lev-sim" : ".lev-rec"); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); track("tool_open", { t }); }, 80);
 }
 function openReport(sym) { repState.sym = sym; goTab("lev"); setTimeout(() => { renderReport(); document.getElementById("levReport").scrollIntoView({ behavior: "smooth", block: "start" }); }, 50); }
 function renderHomeLev() {
@@ -4094,7 +4207,7 @@ function renderLevResults() {
 const AL_FN = `${SB_URL}/functions/v1/alerts`;
 const alState = { rules: [], loaded: false, sub: null, busy: false, msg: "", bad: false, prefill: null, prefs: null, prefsOK: true };
 const levAvgUsd = {};                              // 레버리지 탭에서 계산한 평균단가(달러) → 규칙 기준가 자동 채우기
-const AL_KINDS = { tp: "목표 수익률에 닿으면 (익절)", sl: "손절 수익률에 닿으면 (손절)", tr: "최고가에서 N% 떨어지면 (번 돈 지키기)", pa: "이 가격 이상이 되면", pb: "이 가격 이하가 되면" };
+const AL_KINDS = { tp: "목표 수익률에 닿으면 (익절)", sl: "손절 수익률에 닿으면 (손절)", tr: "최고가에서 N% 떨어지면 (번 돈 지키기)", pa: "이 가격 이상이 되면", pb: "이 가격 이하가 되면", vx: "변동성 예보가 N% 이상이 되면" };
 const alPushOK = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 function b64u(s) { const p = "=".repeat((4 - s.length % 4) % 4), b = atob((s + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(b, c => c.charCodeAt(0)); }
 const alSym = s => { s = String(s || "").toUpperCase().replace(/\s/g, ""); return /^([A-Z]{1,6}(\.[A-Z])?|[0-9][0-9A-Z]{5})$/.test(s) ? s : null; };
@@ -4161,6 +4274,14 @@ async function alSave() {
   if (!(v > 0)) return alSay(type === "tp" || type === "sl" ? "수익률(%)을 넣어 주세요." : "가격을 넣어 주세요.", true);
   if ((type === "tp" || type === "sl") && !(base > 0)) return alSay("수익률로 정하려면 평균단가를 넣어 주세요.", true);
   if ((type === "sl" || type === "tr") && v >= 100) return alSay("떨어지는 비율은 100%보다 작아야 해요.", true);
+  if (type === "vx") {
+    if (!LEV_MAP[sym]) return alSay("변동성 알림은 레버리지·인버스 ETF만 돼요.", true);
+    const row = { sym, kind: "vol", price: v, label: `변동성 예보 ${fmt(v, v % 1 ? 1 : 0)}% 이상`, note: note || null, hint: "기초자산이 1개월 뒤 제자리여도 이만큼 녹을 수 있어요." };
+    const { data, error } = await sb.from("alert_rules").insert(row).select("*").single();
+    if (error) return alSay(/check constraint|kind/i.test(error.message) ? "알림 서버 업데이트가 필요해요. (Supabase에 setup_alerts4.sql 실행 후 alerts 함수 다시 배포)" : `저장하지 못했어요: ${error.message}`, true);
+    alState.rules.push(data); alState.prefill = null; alState.clearForm = true; track("alert_rule", { kind: "vx" });
+    return alSay(`저장했어요. ${levName(sym)}의 1개월 변동성 예보가 ${fmt(v)}% 이상이 되면 알려드릴게요. (장 마감 뒤 시세로 계산)`);
+  }
   alSay("지금 가격을 확인하는 중…");
   let q = null;
   try { const r = await withTimeout(fetch(`${AL_FN}?quote=${encodeURIComponent(sym)}`), 10000); if (r.ok) q = (await r.json()).q; } catch (_) {}
@@ -4237,8 +4358,8 @@ function renderAlerts() {
   else dev = `${IS_IOS && !IS_STANDALONE ? `<p class="note">아이폰은 홈 화면에 추가한 포트핏에서만 알림이 와요.</p>` : ""}<div class="btns"><button type="button" id="alOn" class="primary"${alState.busy ? " disabled" : ""}>이 기기에서 알림 켜기</button></div><p class="fine">알림을 켜면 이 기기의 알림 주소와 내가 만든 규칙(종목, 기준 가격, 남긴 말)이 계정에 저장돼요. 자세한 내용은 <a href="privacy.html" target="_blank" rel="noopener">개인정보처리방침</a>을 확인해 주세요.</p>`;
   const pf = alState.prefill || {}, syms = [...new Set(levPositions().map(p => p.sym))];
   const list = alState.rules.length ? `<ul class="al-list">${alState.rules.map(r => `<li class="${r.active ? "" : "off"}">
-      <div><b>${esc(levName(r.sym))}</b> ${esc(r.label || "")} <span class="num">${r.kind === "trail" ? `최고 ${alPx(+r.peak, r.sym)} → 기준선 ${alPx(+r.price, r.sym)}` : `${r.kind === "above" ? "≥" : "≤"} ${alPx(+r.price, r.sym)}`}</span>
-        <small>${r.active ? `지켜보는 중${r.last_price ? ` · 최근 ${alPx(+r.last_price, r.sym)}` : ""}${r.checked_at ? ` · ${alAgo(r.checked_at)} 확인` : " · 서버 확인 전"}` : `🔔 ${new Date(r.fired_at).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}에 울림 (${alPx(+r.fired_price, r.sym)})`}</small>
+      <div><b>${esc(levName(r.sym))}</b> ${esc(r.label || "")} <span class="num">${r.kind === "vol" ? `예보 ≥ ${fmt(+r.price)}%` : r.kind === "trail" ? `최고 ${alPx(+r.peak, r.sym)} → 기준선 ${alPx(+r.price, r.sym)}` : `${r.kind === "above" ? "≥" : "≤"} ${alPx(+r.price, r.sym)}`}</span>
+        <small>${r.active ? `지켜보는 중${r.last_price ? ` · 최근 ${r.kind === "vol" ? fmt(+r.last_price) + "%" : alPx(+r.last_price, r.sym)}` : ""}${r.checked_at ? ` · ${alAgo(r.checked_at)} 확인` : " · 서버 확인 전"}` : `🔔 ${new Date(r.fired_at).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}에 울림 (${alPx(+r.fired_price, r.sym)})`}</small>
         ${r.note ? `<small class="al-note">“${esc(r.note)}”</small>` : ""}</div>
       <div class="al-act">${r.active ? "" : `<button type="button" data-re="${r.id}">다시 켜기</button>`}<button type="button" data-del="${r.id}" aria-label="규칙 지우기">×</button></div></li>`).join("")}</ul>` : `<p class="fine">아직 정한 규칙이 없어요.</p>`;
   box.innerHTML = head + dev + list + `
@@ -4261,10 +4382,10 @@ function renderAlerts() {
   box.querySelectorAll("[data-del]").forEach(b => b.addEventListener("click", () => alDel(b.dataset.del)));
   box.querySelectorAll("[data-re]").forEach(b => b.addEventListener("click", () => alRearm(b.dataset.re)));
   const kindSel = document.getElementById("alKind"), sync = () => {
-    const k = kindSel.value, pct = k === "tp" || k === "sl" || k === "tr";
-    document.getElementById("alValL").firstChild.textContent = k === "tr" ? "최고가에서 떨어지는 비율" : pct ? "수익률" : "가격";
+    const k = kindSel.value, pct = k === "tp" || k === "sl" || k === "tr" || k === "vx";
+    document.getElementById("alValL").firstChild.textContent = k === "vx" ? "1개월 예상 손실" : k === "tr" ? "최고가에서 떨어지는 비율" : pct ? "수익률" : "가격";
     document.getElementById("alUnit").textContent = pct ? "%" : "$/원";
-    document.getElementById("alVal").placeholder = k === "tp" ? "20" : k === "tr" ? "15" : pct ? "10" : "가격";
+    document.getElementById("alVal").placeholder = k === "vx" ? "3" : k === "tp" ? "20" : k === "tr" ? "15" : pct ? "10" : "가격";
     document.getElementById("alBaseL").hidden = !(k === "tp" || k === "sl");
   };
   kindSel.addEventListener("change", sync); sync();
@@ -4272,6 +4393,7 @@ function renderAlerts() {
   symIn.addEventListener("change", () => { const s = alSym(symIn.value); if (s && levAvgUsd[s] && !document.getElementById("alBase").value) document.getElementById("alBase").value = +levAvgUsd[s].toFixed(4); });
   Object.entries(keep).forEach(([id, v]) => { const el = document.getElementById(id); if (el && v !== "") el.value = v; });
   if (wasOpen) box.querySelector("details.al-form").open = true;
+  if (pf.kind) kindSel.value = pf.kind;
   sync();
   document.getElementById("alSave").addEventListener("click", alSave);
 }
