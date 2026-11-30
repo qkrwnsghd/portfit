@@ -459,6 +459,24 @@ textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; 
 .rank-t { width: 100%; table-layout: fixed; } .rank-t th, .rank-t td { padding: 7px 4px; font-size: 12.5px; }
 .rank-t th:first-child, .rank-t td:first-child { width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rank-t td.num { font-size: 12.5px; }
+/* 보유 기간 시뮬레이터 · 변동성 날씨 · 원금 회복 */
+.lev-sim, .lev-rec { background: var(--soft); border-radius: 14px; padding: 12px 14px; margin: 14px 0 6px; }
+.lev-sim h3, .lev-rec h3 { margin: 0 0 4px; font-size: 15px; }
+.sim-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 10px 0; }
+.sim-stats div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 9px 11px; }
+.sim-stats dt { font-size: 12px; color: var(--muted); } .sim-stats dd { margin: 2px 0 0; font-size: 19px; font-weight: 700; }
+.sim-stats dd small { display: block; font-size: 11px; font-weight: 500; color: var(--muted); }
+.sim-hist { width: 100%; height: auto; display: block; }
+.rec-in { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; font-size: 13px; }
+.rec-in input { width: 88px; }
+.rec-t { width: 100%; table-layout: fixed; } .rec-t td, .rec-t th { padding: 6px 6px; font-size: 13px; } .rec-t th:last-child, .rec-t td:last-child { width: 34%; }
+.wx-t { width: 100%; table-layout: fixed; } .wx-t th, .wx-t td { padding: 7px 4px; font-size: 12.5px; }
+.wx-t th:first-child, .wx-t td:first-child { width: 42%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wx-t td small { display: block; font-size: 11px; color: var(--muted); }
+.wx-t tr[data-rep] { cursor: pointer; } .wx-t tr[data-rep]:hover td { background: var(--soft); }
+.wx-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+.wx-dot.g { background: var(--good); } .wx-dot.y { background: var(--warn); } .wx-dot.r { background: var(--bad); }
+.wx-legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--muted); margin: 6px 0 8px; }
 .lev-tags { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .al-box { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 16px; }
 .al-box h2 { font-size: 16px; }
@@ -703,6 +721,7 @@ footer a { color: var(--accent); }
 
     <div class="results">
       <section class="panel lev-rep" id="levReport" aria-label="레버리지 ETF 성적표"></section>
+      <section class="panel" id="levWeather" aria-label="변동성 손실 예보"></section>
       <div class="results" id="levResults"></div>
       <section class="panel" id="alertBox" aria-labelledby="al-title"></section>
       <section class="panel" id="scenBox"></section>
@@ -3771,6 +3790,107 @@ function repChart(r) {
     <text x="${Lm}" y="${Ht - 6}" font-size="11" fill="var(--muted)">${r.d0.slice(2).replace(/-/g, ".")}</text><text x="${W - R}" y="${Ht - 6}" text-anchor="end" font-size="11" fill="var(--muted)">${r.d1.slice(2).replace(/-/g, ".")}</text>
   </svg>`;
 }
+// ----- 보유 기간 시뮬레이터: 지난 기록의 모든 날에 샀다고 보고 n거래일씩 들고 있었다면 -----
+//   매수일 i마다 n거래일 뒤 ETF 총수익 e, 기초자산 총수익 u를 구해서
+//   1배보다 나았나(e > 부호×u), 정확히 L배보다 못했나(e < L×u, 변동성 손실) 를 셈
+function levSim(sym, n) {
+  const H = levH(sym); if (!H || !H.etf[sym]) return null;
+  const m = LEV_MAP[sym], e = H.etf[sym].c, U = H.under[m.u], s = Math.sign(m.L), nowS = Date.now() / 1000;
+  const edv = H.etf[sym].dv, udv = H.udv && H.udv[m.u];
+  let T = e.length - 1; while (T > 0 && (!(e[T] && U[T]) || H.closeTs[T] > nowS)) T--;
+  const rows = [];
+  for (let i = 0; i + n <= T; i++) {
+    const j = i + n;
+    if (!(e[i] && U[i] && e[j] && U[j])) continue;
+    const er = e[j] / e[i] * levTR(edv, e, H, i, j) - 1, ur = U[j] / U[i] * levTR(udv, U, H, i, j) - 1;
+    rows.push({ d: H.dates[i], e: er, u: ur, one: s * ur, decay: er - Math.max(-1, m.L * ur) });
+  }
+  if (rows.length < 20) return null;
+  const q = (a, p) => { const b = [...a].sort((x, y) => x - y), k = (b.length - 1) * p, lo = Math.floor(k); return b[lo] + (b[Math.min(b.length - 1, lo + 1)] - b[lo]) * (k - lo); };
+  const dec = rows.map(r => r.decay), worst = rows.reduce((a, r) => r.decay < a.decay ? r : a, rows[0]);
+  return { sym, n, L: m.L, rows, count: rows.length, d0: rows[0].d, d1: rows[rows.length - 1].d,
+    beatOne: rows.filter(r => r.e > r.one).length / rows.length,
+    lossVsExact: rows.filter(r => r.decay < 0).length / rows.length,
+    lossAbs: rows.filter(r => r.e < 0).length / rows.length,
+    med: q(dec, 0.5), p10: q(dec, 0.1), worst };
+}
+function simHist(sim) {
+  const W = 640, Ht = 150, Lm = 8, R = 8, T = 10, B = 24, d = sim.rows.map(r => r.decay * 100);
+  let lo = Math.min(...d), hi = Math.max(...d, 0.5); lo = Math.min(lo, -0.5);
+  const nb = 24, w = (hi - lo) / nb, bins = Array(nb).fill(0);
+  d.forEach(v => { bins[Math.min(nb - 1, Math.max(0, Math.floor((v - lo) / w)))]++; });
+  const mx = Math.max(...bins), bw = (W - Lm - R) / nb, X = v => Lm + (v - lo) / (hi - lo) * (W - Lm - R);
+  const bars = bins.map((c, k) => { const x0 = lo + k * w, h = c / mx * (Ht - T - B), neg = x0 + w / 2 < 0;
+    return `<rect x="${(Lm + k * bw + 1).toFixed(1)}" y="${(Ht - B - h).toFixed(1)}" width="${(bw - 2).toFixed(1)}" height="${h.toFixed(1)}" rx="2" fill="${neg ? "var(--down)" : "var(--up)"}" opacity=".8"/>`; }).join("");
+  return `<svg class="sim-hist" viewBox="0 0 ${W} ${Ht}" role="img" aria-label="변동성 손익 분포">${bars}
+    <line x1="${X(0)}" x2="${X(0)}" y1="${T - 4}" y2="${Ht - B + 2}" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="3 3"/>
+    <line x1="${X(sim.med * 100)}" x2="${X(sim.med * 100)}" y1="${T - 4}" y2="${Ht - B + 2}" stroke="var(--accent)" stroke-width="2"/>
+    <text x="${Lm}" y="${Ht - 6}" font-size="11" fill="var(--muted)">${fmt(lo, 0)}%p</text><text x="${X(0)}" y="${Ht - 6}" text-anchor="middle" font-size="11" fill="var(--muted)">0</text><text x="${W - R}" y="${Ht - 6}" text-anchor="end" font-size="11" fill="var(--muted)">+${fmt(hi, 0)}%p</text>
+  </svg>`;
+}
+function simHTML(sym) {
+  const per = REP_PERIODS.find(([, n]) => n === repState.n), sim = levSim(sym, repState.n);
+  const nm = levName(sym), uName = LEV_U[LEV_MAP[sym].u].ko, L = LEV_MAP[sym].L, ab = Math.abs(L);
+  if (!sim) return `<div class="lev-sim"><h3>🎲 보유 기간 시뮬레이터</h3><p class="fine">${per ? per[0] : ""} 동안 들고 있었던 경우를 셀 만큼 기록이 길지 않아요. 더 짧은 기간을 골라 보세요.</p></div>`;
+  const p = v => `${Math.round(v * 100)}%`;
+  return `<div class="lev-sim"><h3>🎲 보유 기간 시뮬레이터 · ${per ? per[0] : sim.n + "거래일"} 들고 있었다면</h3>
+    <p class="fine" style="margin:0">${sim.d0.slice(2).replace(/-/g, ".")}~${sim.d1.slice(2).replace(/-/g, ".")} 사이 <b>아무 날에나 ${josa(nm, "을를")} 사서</b> ${per ? per[0] : sim.n + "거래일"} 들고 있었던 경우 <b>${sim.count.toLocaleString("ko-KR")}번</b>을 모두 계산했어요.</p>
+    <dl class="sim-stats">
+      <div><dt>${uName} ${L < 0 ? "1배 공매도" : "1배"}보다 나았던 경우</dt><dd class="num ${sim.beatOne >= 0.5 ? "pos" : "neg"}">${p(sim.beatOne)}<small>레버리지가 도움이 된 비율</small></dd></div>
+      <div><dt>정확히 ${ab}배보다 못했던 경우</dt><dd class="num ${sim.lossVsExact >= 0.5 ? "neg" : "pos"}">${p(sim.lossVsExact)}<small>변동성 손실이 생긴 비율</small></dd></div>
+      <div><dt>변동성 손익 (가운데 값)</dt><dd class="num ${sim.med >= 0 ? "pos" : "neg"}">${sim.med >= 0 ? "+" : ""}${fmt(sim.med * 100)}%p<small>10번 중 1번은 ${fmt(sim.p10 * 100)}%p 이하</small></dd></div>
+      <div><dt>가장 나빴던 경우</dt><dd class="num neg">${fmt(sim.worst.decay * 100)}%p<small>${sim.worst.d.slice(2).replace(/-/g, ".")}에 샀을 때</small></dd></div>
+    </dl>
+    ${simHist(sim)}
+    <p class="fine"><span style="color:var(--down)">■</span> 정확히 ${ab}배보다 못함(변동성 손실) · <span style="color:var(--up)">■</span> 더 나음(추세 이득) · <span style="color:var(--accent)">│</span> 가운데 값. 원금 손실이 난 경우는 ${p(sim.lossAbs)}예요. 지난 기록일 뿐 앞으로를 예측하지 않아요. 보수·추종오차 포함, 분배금·배당은 다시 투자했다고 보고 계산, 환율 제외.</p></div>`;
+}
+
+// ----- 원금 회복 계산기: 지금 손실에서 원금까지 기초자산이 얼마나 움직여야 하나 (L배 vs 1배) -----
+//   매일 리셋 L배 ETF는 기초자산이 곧장(출렁임 없이) 움직이면 (1+u)^L, 출렁이면 변동성 손실(levDrag)만큼 덜 나옴
+//   → 원금까지 필요한 기초자산 움직임 u = ((1+need) / (1−drag))^(1/L) − 1
+let recState = { loss: null };
+function recNeed(L, loss, drag = 0) {
+  const need = 1 / (1 + loss);                     // ETF가 몇 배가 돼야 원금인지
+  return Math.pow(need / (1 - drag), 1 / L) - 1;
+}
+function recHTML(sym, r) {
+  const m = LEV_MAP[sym], L = m.L, ab = Math.abs(L), nm = levName(sym), uName = LEV_U[m.u].ko, sd = levVol(levH(sym), m.u);
+  const auto = r && r.e < 0 ? r.e : -0.3, loss = recState.loss != null ? recState.loss : auto;
+  if (!(loss < 0 && loss > -1)) return "";
+  const one = 1 / (1 + loss) - 1, dir = v => `${v >= 0 ? "+" : ""}${fmt(v * 100)}%`;
+  const rows = [["곧장 갈 때", 0], ...(sd ? [["1달 동안 오르내리며", levDrag(L, sd, 21)], ["3달 동안 오르내리며", levDrag(L, sd, 63)]] : [])]
+    .map(([t, dg]) => `<tr><td>${t}</td><td class="r num">${dir(recNeed(L, loss, dg))}</td></tr>`).join("");
+  return `<div class="lev-rec"><h3>🩹 원금 회복 계산기</h3>
+    <p class="fine" style="margin:0">${josa(nm, "이가")} 지금 손실이라면, 원금으로 돌아오려면 ${josa(uName, "이가")} 지금 가격에서 얼마나 ${L > 0 ? "올라야" : "내려야"} 할까요?</p>
+    <label class="rec-in">지금 손실률 <span class="g-in"><input id="recLoss" type="number" inputmode="decimal" min="-99" max="-1" step="1" value="${Math.round(loss * 100)}"><span>%</span></span>${recState.loss != null ? "" : r && r.e < 0 ? `<small class="fine">(위 성적표 기간 기준 ${pctS(r.e)})</small>` : `<small class="fine">(예시 값이에요. 직접 바꿔 보세요)</small>`}</label>
+    <table class="trades rec-t"><thead><tr><th>회복하는 방식</th><th class="r">필요한 움직임</th></tr></thead><tbody>${rows}
+      <tr><td>비교 · 1배로 ${fmt(-loss * 100, 0)}% 잃었다면</td><td class="r num">${dir(L > 0 ? one : 1 / (1 - loss) - 1)}</td></tr></tbody></table>
+    <p class="fine">${L > 0 ? `${ab}배라서 1배보다 덜 올라도 되지만,` : `인버스라서 ${josa(uName, "이가")} 내려야 회복되고,`} 오르내리며 회복하면 매일 리셋 때문에 ${sd ? `요즘 출렁임(하루 ±${fmt(sd * 100)}%) 기준으로 ` : ""}더 많이 움직여야 해요. 보수 연 1% 포함, 평균적인 경우의 계산이에요.</p></div>`;
+}
+
+// ----- 변동성 손실 예보: 최근 21거래일 기초자산 출렁임이 이어지고 가격이 제자리라면 1달 뒤 녹는 비율 -----
+const WX_LEVEL = d => d < 0.01 ? ["g", "맑음"] : d < 0.03 ? ["y", "주의"] : ["r", "위험"];
+let wxAll = false;
+function renderWeather() {
+  const box = document.getElementById("levWeather"); if (!box) return;
+  if (!levHist) { box.innerHTML = ""; return; }
+  const rows = LEV_ETFS.map(([sym]) => sym).filter(levHas).map(sym => {
+    const m = LEV_MAP[sym], sd = levVol(levH(sym), m.u); if (!sd) return null;
+    return { sym, m, sd, d: levDrag(m.L, sd, 21) };
+  }).filter(Boolean).sort((a, b) => b.d - a.d);
+  if (!rows.length) { box.innerHTML = ""; return; }
+  const cnt = k => rows.filter(r => WX_LEVEL(r.d)[0] === k).length, show = wxAll ? rows : rows.slice(0, 10);
+  box.innerHTML = `<h2>🌦️ 변동성 손실 예보</h2>
+    <p class="sub" style="margin:0">요즘 출렁임이 1달 더 이어지고 기초자산이 <b>제자리</b>로 끝난다면, 레버리지 ETF가 얼마나 녹을지 미리 보여줘요.</p>
+    <div class="wx-legend"><span><i class="wx-dot r"></i>위험 3% 이상 · ${cnt("r")}개</span><span><i class="wx-dot y"></i>주의 1~3% · ${cnt("y")}개</span><span><i class="wx-dot g"></i>맑음 1% 미만 · ${cnt("g")}개</span></div>
+    <table class="trades wx-t"><thead><tr><th>ETF</th><th class="r">기초자산 하루 출렁임</th><th class="r">1달 예상 손실</th></tr></thead><tbody>
+    ${show.map(r => { const [c, t] = WX_LEVEL(r.d); return `<tr data-rep="${r.sym}"><td><i class="wx-dot ${c}" title="${t}"></i>${esc(levName(r.sym))}<small>${LEV_U[r.m.u].ko} ${r.m.L > 0 ? r.m.L + "배" : "인버스 " + -r.m.L + "배"}</small></td><td class="r num">±${fmt(r.sd * 100)}%</td><td class="r num neg">-${fmt(r.d * 100)}%</td></tr>`; }).join("")}
+    </tbody></table>
+    ${rows.length > 10 ? `<div class="btns"><button type="button" id="wxMore">${wxAll ? "접기" : `${rows.length}개 모두 보기`}</button></div>` : ""}
+    <p class="fine">최근 21거래일 기초자산 출렁임 기준, 보수 연 1% 포함. 예측이 아니라 '지금 출렁임이 이어진다면'의 평균적인 계산이에요. 한 방향으로 쭉 움직이면 손실이 줄거나 이득이 될 수 있어요. 줄을 누르면 성적표로 이동해요.</p>`;
+  box.querySelectorAll("[data-rep]").forEach(tr => tr.addEventListener("click", () => { repState.sym = tr.dataset.rep; renderReport(); document.getElementById("levReport").scrollIntoView({ behavior: "smooth", block: "start" }); track("wx_open", { s: tr.dataset.rep }); }));
+  const mb = document.getElementById("wxMore"); if (mb) mb.addEventListener("click", () => { wxAll = !wxAll; renderWeather(); });
+}
 const repUrl = sym => `https://qkrwnsghd.github.io/portfit/etf/${encodeURIComponent(sym)}/`;
 function renderReport() {
   const box = document.getElementById("levReport"); if (!box) return;
@@ -3788,9 +3908,13 @@ function renderReport() {
       <div><dt>100만 원이었다면</dt><dd class="num ${r.e >= 0 ? "pos" : "neg"}">${wonS(1e6 * r.e)}${r.decay < 0 ? `<small class="dd-sub">그중 ${won(-1e6 * r.decay)} 변동성 손실</small>` : ""}</dd></div>
     </dl>${repChart(r)}
     <p class="fine"><span style="color:var(--accent)">━</span> ${nm} · <span style="color:var(--c2)">╍</span> 정확히 ${Math.abs(r.L)}배 · <span style="color:var(--muted)">┅</span> ${uName}${r.short ? " · 상장한 지 얼마 안 돼서 기간이 짧아요" : ""} · 보수·추종오차 포함, ${r.div ? "분배금·배당은 다시 투자했다고 보고 계산, " : "배당 포함, "}환율 제외</p>` : `<p class="fine">이 기간의 시세 기록이 부족해요.</p>`}
+    ${simHTML(sym)}${recHTML(sym, r)}
     <div class="btns"><button type="button" id="repMine" class="primary">내 매수가로 계산하기</button><button type="button" id="repShare">링크 공유</button></div><p class="al-msg" id="repMsg" hidden></p>`;
-  document.getElementById("repSym").addEventListener("change", e => { repState.sym = e.target.value; renderReport(); track("rep_sym", { s: e.target.value }); });
+  document.getElementById("repSym").addEventListener("change", e => { repState.sym = e.target.value; recState.loss = null; renderReport(); track("rep_sym", { s: e.target.value }); });
   box.querySelectorAll("[data-n]").forEach(b => b.addEventListener("click", () => { repState.n = +b.dataset.n; repState.sym = sym; renderReport(); }));
+  const rl = document.getElementById("recLoss");
+  if (rl) rl.addEventListener("change", e => { const v = parseFloat(e.target.value); recState.loss = isFinite(v) && v < 0 && v > -100 ? v / 100 : null; repState.sym = sym; renderReport(); track("rec_loss", { s: sym }); });
+  renderWeather();
   document.getElementById("repMine").addEventListener("click", () => {
     if (levSample) levState.pos = [];
     if (!levState.pos.some(p => p.sym === sym)) levState.pos.push({ id: Math.random().toString(36).slice(2, 9), sym, date: today(), qty: 1, price: levNowKrw(sym) || 10000, cur: "KRW" });
