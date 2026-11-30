@@ -315,7 +315,7 @@ dialog#fbDlg::backdrop, dialog#welcomeDlg::backdrop { background: rgba(6, 10, 24
 .hero::after { content: ""; position: absolute; left: 24px; right: 24px; bottom: 0; height: 2px; background: linear-gradient(90deg, transparent, var(--neon), transparent); opacity: .7; }
 .hero small { color: var(--neon); opacity: 1; font-weight: 600; letter-spacing: .02em; }
 .hero small { font-size: 13px; }
-.hero h1 { color: #fff; }
+.hero h1 { color: #fff; word-break: keep-all; }
 .hero p { margin: 0; font-size: 14.5px; opacity: .95; max-width: 60ch; }
 .hero button { justify-self: start; margin-top: 6px; background: var(--neon); color: #061024; border: 0; font-weight: 700; box-shadow: 0 0 18px rgba(60, 242, 208, .45); }
 .hero button:hover { box-shadow: 0 0 26px rgba(60, 242, 208, .65); }
@@ -702,13 +702,12 @@ footer a { color: var(--accent); }
 
   <div id="view-lev" role="tabpanel" aria-labelledby="tab-lev" hidden>
   <div class="view-intro">
-    <h1>레버리지 때문에 얼마를 벌고, 얼마를 잃었을까?</h1>
-    <p class="lead">매수가만 넣으면, 같은 돈으로 1배를 샀을 때보다 얼마를 더 벌고 잃었는지(레버리지 효과), 매일 배율을 다시 맞추며 생긴 변동성 손실이 얼마인지 실시간으로 보여드려요.</p>
+    <h1>레버리지 손익</h1>
+    <p class="lead">1배 대비 손익과 변동성 손실을 실시간으로 계산해요.</p>
   </div>
   <div class="layout">
     <section class="panel inputs" aria-labelledby="lev-in-title">
       <h2 id="lev-in-title">내 레버리지 ETF</h2>
-      <p class="sub">처음 한 번만 넣고, 그 뒤로는 카드의 <b>+ 매수 / − 매도</b>로 수량과 단가만 기록하면 돼요.</p>
       <div id="levImport"></div>
       <details class="lev-edit" id="levEdit" open><summary id="levEditSum">매수 기록</summary>
       <ul class="lev-list" id="levList"></ul>
@@ -721,7 +720,7 @@ footer a { color: var(--accent); }
         <button type="button" class="primary" id="levAdd">+ 직접 추가</button>
         <button type="button" id="levClear">모두 지우기</button>
       </div>
-      <p class="example-note" id="levExampleNote">처음 보이는 건 예시예요. 약 3달 전에 BITX(비트코인 2배) 10주를 샀다고 가정했어요.</p>
+      <p class="example-note" id="levExampleNote">예시: 3개월 전 BITX 10주 매수</p>
     </section>
 
     <div class="results">
@@ -809,9 +808,9 @@ footer a { color: var(--accent); }
       <button type="button" class="x wel-x" id="welSkip" aria-label="닫기">×</button>
       <div class="wel-slide" data-s="0">
         <div class="wel-art" aria-hidden="true"><span class="wel-logo"></span></div>
-        <h2 id="wel-title">레버리지 ETF, 1배보다 얼마나 더 벌고 잃었을까?</h2>
-        <p>BITX·SOXL·TQQQ 같은 2~3배 ETF를 샀다면, 매수가만 넣어 보세요. 비트코인·반도체 같은 기초자산 시세와 실시간으로 이어서 보여드려요.</p>
-        <ul class="wel-list"><li><b>📈 레버리지 효과</b> 같은 돈으로 1배를 샀을 때보다 얼마를 더 벌고 잃었을까?</li><li><b>🫠 변동성 손실</b> 매일 배율을 다시 맞추는 구조(음의 복리)와 비용 때문에 얼마가 빠졌을까?</li><li><b>🔔 규칙 알림</b> 내가 정한 익절·손절 가격에 닿으면 폰으로 알려줘요.</li></ul>
+        <h2 id="wel-title">레버리지 ETF, 1배보다 얼마나 벌고 잃었을까</h2>
+        <p>매수가만 넣으면 바로 계산해요.</p>
+        <ul class="wel-list"><li><b>레버리지 효과</b> 1배 대비 손익</li><li><b>변동성 손실</b> 매일 리셋으로 빠진 금액</li><li><b>규칙 알림</b> 익절·손절가 도달 알림</li></ul>
       </div>
       <div class="wel-slide" data-s="1" hidden>
         <div class="wel-art" aria-hidden="true">①→②→③</div>
@@ -1209,8 +1208,8 @@ function renderResults() {
   ];
   const flagged = rows.filter(x => x.g === "bad" || x.g === "warn").length;
   const verdict = flagged === 0
-    ? `ETF ${r.etfs.length}개, 큰 쏠림 없이 고르게 나뉘어 있어요.`
-    : `ETF ${r.etfs.length}개로 나눴지만, ${flagged}개 항목에서 쏠림이 보여요.`;
+    ? `ETF ${r.etfs.length}개 · 쏠림 없음`
+    : `ETF ${r.etfs.length}개 · 쏠림 ${flagged}개 항목`;
 
   // 건강 점수: 판정 항목마다 양호 1점, 주의 0.5점, 쏠림 0점 → 100점 만점
   const judged = rows.filter(x => x.g !== "info");
@@ -2796,32 +2795,32 @@ function renderHome() {
   }
 
   const todo = [];
-  if (levSample) todo.push(["📈", "내 레버리지 ETF 넣고 1배보다 얼마나 벌고 잃었는지 보기", "lev"]);
+  if (levSample) todo.push(["📈", "레버리지 ETF 손익 계산", "lev"]);
   else if (sbUser && alState.loaded && !alState.rules.length) todo.push(["🔔", "익절·손절 규칙 정하고 폰 알림 받기", "lev"]);
   else if (!sbUser && sbReady) todo.push(["🔔", "로그인하고 익절·손절 규칙 알림 받기", "lev"]);
-  if (etfHome && etfHome.isExample) todo.push(["📊", "내 ETF와 금액 넣고 쏠림 검진받기", "etf"]);
-  if (!g) todo.push(["🎯", "목표 금액 정하고 필요한 수익률 알아보기", "goal"]);
+  if (etfHome && etfHome.isExample) todo.push(["📊", "ETF 쏠림 검진", "etf"]);
+  if (!g) todo.push(["🎯", "목표 수익률 계산", "goal"]);
   else if (daysSince(gl.d) >= 28) todo.push(["✍️", "이번 달 투자 금액 기록하기", "goal"]);
-  if (!lastH) todo.push(["🧾", "토스 주문내역 캡처로 매매 습관 진단하기", "trades"]);
+  if (!lastH) todo.push(["🧾", "매매 습관 진단", "trades"]);
   else if (daysSince(lastH.d) >= 21) todo.push(["🔁", "새 거래내역으로 다시 진단해서 지난번과 비교하기", "trades"]);
-  if (!rules.start) todo.push(["📏", "나만의 매매 규칙 정하기 (손절선, 거래 횟수)", "trades"]);
+  if (!rules.start) todo.push(["📏", "매매 규칙 정하기", "trades"]);
   if (etfHome && !etfHome.isExample && !records.some(r => r.d === today())) todo.push(["💾", "오늘 ETF 검진 결과 기록해 두기", "etf"]);
 
   const parts = [];
   if (etfHome && !etfHome.isExample) parts.push(`분산 건강 점수 ${etfHome.score}점`);
   if (habit) parts.push(`습관 점수 ${habit.score}점`);
   if (g) parts.push(`목표 진행률 ${fmt(gProg, 0)}%`);
-  const heroLine = levSample ? "BITX·SOXL·KODEX 레버리지를 샀다면 매수가만 넣어 보세요. 1배보다 얼마를 더 벌고 잃었는지, 변동성 손실이 얼마인지 바로 보여드려요."
+  const heroLine = levSample ? "매수가만 넣으면 1배 대비 손익과 변동성 손실을 계산해요."
     : parts.length ? `레버리지 ETF ${new Set(levState.pos.map(p => p.sym)).size}개를 지켜보는 중이에요. ${parts.join(", ")}이에요.` : `레버리지 ETF ${new Set(levState.pos.map(p => p.sym)).size}개를 지켜보는 중이에요.`;
   const next = levSample || !todo[0] || todo[0][2] === "lev" ? (todo[0] ? [...todo[0]] : null) : ["📈", "레버리지 자세히 보기", "lev"];
   const heroAsk = next && next[2] === "lev" ? "" : null;
-  if (next && next[2] === "lev" && levSample) next[1] = "내 레버리지 ETF 넣어 보기";
+  if (next && next[2] === "lev" && levSample) next[1] = "계산하기";
 
   box.innerHTML = `
     <section class="hero">
-      <small>${today().replace(/-/g, ".")} · 레버리지 손익 계산기</small>
-      <h1>${levSample ? "레버리지 ETF, 1배보다 얼마나 벌고 잃었을까?" : "오늘 내 레버리지 ETF"}</h1>
-      <p>${heroLine}${heroAsk === "" ? "" : next ? ` 오늘은 '${next[1]}'부터 해볼까요?` : " 오늘 할 일을 다 했어요."}</p>
+      <small>${today().replace(/-/g, ".")}</small>
+      <h1>${levSample ? "레버리지 ETF, 1배보다 얼마나 벌고 잃었을까" : "내 레버리지 ETF"}</h1>
+      <p>${heroLine}</p>
       ${next ? `<button type="button" data-go="${next[2]}">${next[1].split(" (")[0]} →</button>` : ""}
     </section>
 
@@ -2830,47 +2829,46 @@ function renderHome() {
 
     ${installHTML()}
     <section class="panel" aria-labelledby="todo-title">
-      <h2 id="todo-title">오늘 할 일</h2>
-      <p class="sub">하나씩 하면 다음에 왔을 때 지난번과 비교할 수 있어요.</p>
+      <h2 id="todo-title">시작하기</h2>
       ${todo.length ? `<ul class="todo">${todo.map(([ic, t, go]) => `<li><button type="button" data-go="${go}"><span class="t-ic" aria-hidden="true">${ic}</span>${esc(t)}<span class="t-arrow" aria-hidden="true">›</span></button></li>`).join("")}</ul>`
-        : `<p class="g-sentence" style="font-size:15px;margin:0">오늘 할 일을 다 했어요. 🎉 다음 달에 와서 금액을 기록하고 다시 진단해 보세요.</p>`}
+        : `<p class="g-sentence" style="font-size:15px;margin:0">모두 완료했어요.</p>`}
     </section>
 
-    <h2 class="h-sec">그 밖의 검진</h2>
+    <h2 class="h-sec">검진</h2>
     <div class="home-grid small">
       <button type="button" class="h-card" data-go="etf">
         <span class="h-k">ETF 분산 건강 점수</span>
         ${etfHome ? `<span class="h-v">${etfHome.score}<small>/ 100점</small></span>${ring(etfHome.score, scoreColor(etfHome.score))}
-        <span class="h-d">${esc(etfHome.verdict)}${etfHome.isExample ? " (예시 포트폴리오 기준)" : ""}</span>` : `<span class="h-v">–</span><span class="h-d">ETF를 넣으면 점수가 나와요.</span>`}
-        <span class="h-go">${etfHome && etfHome.isExample ? "내 ETF로 검진하기 →" : "자세히 보기 →"}</span>
+        <span class="h-d">${esc(etfHome.verdict)}${etfHome.isExample ? " (예시)" : ""}</span>` : `<span class="h-v">–</span><span class="h-d">ETF를 넣으면 점수가 나와요.</span>`}
+        <span class="h-go">${etfHome && etfHome.isExample ? "검진하기 →" : "자세히 보기 →"}</span>
       </button>
       <button type="button" class="h-card" data-go="trades">
         <span class="h-k">매매 습관 점수</span>
         ${habit ? `<span class="h-v">${habit.score}<small>/ 100점</small></span>${ring(habit.score, scoreColor(habit.score))}
         <span class="h-d">${habit.d ? `${habit.d}에 저장한 진단이에요.` : "방금 진단한 결과예요."}${prevH ? ` 지난번보다 ${lastH.score - prevH.score >= 0 ? `${lastH.score - prevH.score}점 올랐어요.` : `${prevH.score - lastH.score}점 내려갔어요.`}` : ""}${rules.start ? ` 규칙을 정한 지 ${daysSince(rules.start)}일째예요.` : ""}</span>`
-        : `<span class="h-v" style="font-size:20px">아직 진단 전</span><span class="h-d">토스증권 주문내역을 캡처해서 올리면 손실을 오래 버티는지, 물타기를 하는지 알려드려요.</span>`}
-        <span class="h-go">${habit ? "규칙 지켰는지 보기 →" : "습관 진단하기 →"}</span>
+        : `<span class="h-v" style="font-size:20px">아직 진단 전</span><span class="h-d">토스 주문내역 캡처로 진단</span>`}
+        <span class="h-go">${habit ? "규칙 지켰는지 보기 →" : "진단하기 →"}</span>
       </button>
       <button type="button" class="h-card" data-go="goal">
         <span class="h-k">목표 진행률</span>
         ${g ? `<span class="h-v">${fmt(gProg, 0)}<small>%</small></span>${ring(gProg, "var(--accent)")}
         <span class="h-d">${manwon(gl.v)} / ${manwon(g.fv)} · ${esc(gTxt)}</span>`
-        : `<span class="h-v" style="font-size:20px">목표 없음</span><span class="h-d">목표 금액과 기간을 정하면 1년에 몇 %씩 불려야 하는지 계산해 드려요.</span>`}
+        : `<span class="h-v" style="font-size:20px">목표 없음</span><span class="h-d">목표 금액과 기간을 정해 보세요</span>`}
         <span class="h-go">${g ? "이번 달 기록하기 →" : "목표 정하기 →"}</span>
       </button>
     </div>
 
     <section class="panel" aria-labelledby="how-title">
-      <h2 id="how-title">포트핏으로 할 수 있는 것</h2>
+      <h2 id="how-title">기능</h2>
       <div class="how">
-        <div><b>📈 레버리지 분석</b>레버리지 ETF가 1배보다 얼마를 더 벌거나 잃게 했는지(레버리지 효과), 변동성 손실이 얼마인지 실시간으로 보여줘요.</div>
-        <div><b>🔔 규칙 알림</b>내가 정한 익절·손절 가격에 닿으면 폰으로 알려주고, 그때 내가 남긴 말을 다시 보여줘요.</div>
-        <div><b>📊 ETF 검진</b>ETF 안의 종목까지 풀어서, 한 종목이나 반도체에 얼마나 쏠렸는지 봐요.</div>
-        <div><b>🧾 습관 진단</b>거래내역으로 손실을 오래 버티는지, 물타기와 잦은 거래가 있는지 보고 고치는 방법을 알려줘요.</div>
-        <div><b>🎯 목표 계산</b>목표 금액까지 1년에 몇 %씩 불려야 하는지, 계획대로 가고 있는지 보여줘요.</div>
+        <div><b>레버리지 분석</b>1배 대비 손익, 변동성 손실</div>
+        <div><b>규칙 알림</b>익절·손절가 도달 시 알림</div>
+        <div><b>ETF 검진</b>구성종목 기준 쏠림 확인</div>
+        <div><b>습관 진단</b>처분효과, 물타기, 매매 빈도</div>
+        <div><b>목표 계산</b>필요 수익률과 진행률</div>
       </div>
-      <div class="btns"><button type="button" id="fbHome">💬 의견 보내기</button><button type="button" id="welAgain">처음 안내 다시 보기</button></div>
-      <p class="fine">${sbUser ? `${esc(sbUser.email)} 계정에 기록이 저장돼요.` : sbReady ? "지금은 기록이 이 기기의 브라우저에만 저장돼요. 오른쪽 위 '로그인'을 누르면 폰과 PC에서 같은 기록을 볼 수 있어요." : "기록은 이 기기의 브라우저에만 저장돼요."} 포트핏은 종목을 추천하지 않고, 지금 상태만 진단해요.</p>
+      <div class="btns"><button type="button" id="fbHome">의견 보내기</button><button type="button" id="welAgain">처음 안내</button></div>
+      <p class="fine">${sbUser ? `${esc(sbUser.email)} 계정에 기록이 저장돼요.` : sbReady ? "기록은 이 기기에 저장돼요. 로그인하면 다른 기기에서도 볼 수 있어요." : "기록은 이 기기에 저장돼요."} 투자 권유가 아닙니다.</p>
     </section>`;
   box.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => goTab(b.dataset.go)));
   renderHomeLev(); levLoadHist();
@@ -3495,8 +3493,8 @@ function levSampleList() {
 function levSave() { levSample = false; saveJSON(LEV_KEY, levState); }
 function levImportHTML() {
   const a = lastTrade && !lastTrade.isSample ? lastTrade.a : null;
-  const cap = `<label class="file-btn lev-cap">📷 토스 주문내역 캡처로 불러오기<input type="file" id="levToss" accept="image/*" multiple></label>`;
-  if (!a || !a.openPos.length) return `<div class="lev-imp-empty">${cap}<p class="fine" style="margin:6px 0 12px">토스증권 「주문내역」을 위에서부터 캡처해 여러 장 올리면, 매수일과 단가를 읽어서 레버리지 ETF를 한 번에 넣어 드려요.</p></div>`;
+  const cap = `<label class="file-btn lev-cap">토스 주문내역 불러오기<input type="file" id="levToss" accept="image/*" multiple></label>`;
+  if (!a || !a.openPos.length) return `<div class="lev-imp-empty">${cap}<p class="fine" style="margin:6px 0 12px">주문내역 캡처를 올리면 매수일과 단가를 읽어 와요.</p></div>`;
   const opts = sel => `<option value="">레버리지 아님</option>${LEV_ETFS.map(([s, u, L]) => `<option value="${s}"${s === sel ? " selected" : ""}>${levOpt(s, u, L)}</option>`).join("")}`;
   const rows = a.openPos.map(p => ({ p, sel: levState.map[p.name] ?? levGuess(p.name) }));
   const found = rows.filter(r => r.sel).length;
@@ -3573,8 +3571,7 @@ function renderScen() {
   const r = moves.length ? levScenario(L, moves) : null;
   let val = 1e6, mine = false;
   if (levHist && !levSample) { const g = levCompute(levState.pos).ok.find(x => x.sym === sym); if (g && g.val > 0) { val = g.val; mine = true; } }
-  box.innerHTML = `<h2>🧮 시나리오 계산기</h2>
-    <p class="sub">${josa(uName, "이가")} 이렇게 움직이면 내 ${josa(nm, "은는")} 어떻게 될까? 오르내리기만 해도 레버리지는 변동성 손실이 생겨요.</p>
+  box.innerHTML = `<h2>시나리오</h2>
     <div class="al-grid">
       <label>ETF<select id="scSym">${LEV_ETFS.map(([s, u, l]) => `<option value="${s}"${s === sym ? " selected" : ""}>${levOpt(s, u, l)}</option>`).join("")}</select></label>
       <label>날마다 움직임 (%, 쉼표로)<input id="scMoves" value="${esc(scenState.moves)}" inputmode="text" placeholder="10, -10"></label>
@@ -3836,18 +3833,18 @@ function simHist(sim) {
 function simHTML(sym) {
   const per = REP_PERIODS.find(([, n]) => n === repState.n), sim = levSim(sym, repState.n);
   const nm = levName(sym), uName = LEV_U[LEV_MAP[sym].u].ko, L = LEV_MAP[sym].L, ab = Math.abs(L);
-  if (!sim) return `<div class="lev-sim"><h3>🎲 보유 기간 시뮬레이터</h3><p class="fine">${per ? per[0] : ""} 동안 들고 있었던 경우를 셀 만큼 기록이 길지 않아요. 더 짧은 기간을 골라 보세요.</p></div>`;
+  if (!sim) return `<div class="lev-sim"><h3>보유 기간별 성적</h3><p class="fine">기록이 부족해요. 더 짧은 기간을 골라 보세요.</p></div>`;
   const p = v => `${Math.round(v * 100)}%`;
-  return `<div class="lev-sim"><h3>🎲 보유 기간 시뮬레이터 · ${per ? per[0] : sim.n + "거래일"} 들고 있었다면</h3>
-    <p class="fine" style="margin:0">${sim.d0.slice(2).replace(/-/g, ".")}~${sim.d1.slice(2).replace(/-/g, ".")} 사이 <b>아무 날에나 ${josa(nm, "을를")} 사서</b> ${per ? per[0] : sim.n + "거래일"} 들고 있었던 경우 <b>${sim.count.toLocaleString("ko-KR")}번</b>을 모두 계산했어요.</p>
+  return `<div class="lev-sim"><h3>${per ? per[0] : sim.n + "거래일"} 보유했다면</h3>
+    <p class="fine" style="margin:0">${sim.d0.slice(2).replace(/-/g, ".")}~${sim.d1.slice(2).replace(/-/g, ".")} 매수일 ${sim.count.toLocaleString("ko-KR")}개 기준</p>
     <dl class="sim-stats">
-      <div><dt>${uName} ${L < 0 ? "1배 공매도" : "1배"}보다 나았던 경우</dt><dd class="num ${sim.beatOne >= 0.5 ? "pos" : "neg"}">${p(sim.beatOne)}<small>레버리지가 도움이 된 비율</small></dd></div>
-      <div><dt>정확히 ${ab}배보다 못했던 경우</dt><dd class="num ${sim.lossVsExact >= 0.5 ? "neg" : "pos"}">${p(sim.lossVsExact)}<small>변동성 손실이 생긴 비율</small></dd></div>
-      <div><dt>변동성 손익 (가운데 값)</dt><dd class="num ${sim.med >= 0 ? "pos" : "neg"}">${sim.med >= 0 ? "+" : ""}${fmt(sim.med * 100)}%p<small>10번 중 1번은 ${fmt(sim.p10 * 100)}%p 이하</small></dd></div>
-      <div><dt>가장 나빴던 경우</dt><dd class="num neg">${fmt(sim.worst.decay * 100)}%p<small>${sim.worst.d.slice(2).replace(/-/g, ".")}에 샀을 때</small></dd></div>
+      <div><dt>1배보다 나음</dt><dd class="num ${sim.beatOne >= 0.5 ? "pos" : "neg"}">${p(sim.beatOne)}</dd></div>
+      <div><dt>${ab}배에 못 미침</dt><dd class="num ${sim.lossVsExact >= 0.5 ? "neg" : "pos"}">${p(sim.lossVsExact)}</dd></div>
+      <div><dt>변동성 손익 중앙값</dt><dd class="num ${sim.med >= 0 ? "pos" : "neg"}">${sim.med >= 0 ? "+" : ""}${fmt(sim.med * 100)}%p<small>하위 10% ${fmt(sim.p10 * 100)}%p</small></dd></div>
+      <div><dt>최악</dt><dd class="num neg">${fmt(sim.worst.decay * 100)}%p<small>${sim.worst.d.slice(2).replace(/-/g, ".")} 매수</small></dd></div>
     </dl>
     ${simHist(sim)}
-    <p class="fine"><span style="color:var(--down)">■</span> 정확히 ${ab}배보다 못함(변동성 손실) · <span style="color:var(--up)">■</span> 더 나음(추세 이득) · <span style="color:var(--accent)">│</span> 가운데 값. 원금 손실이 난 경우는 ${p(sim.lossAbs)}예요. 지난 기록일 뿐 앞으로를 예측하지 않아요. 보수·추종오차 포함, 분배금·배당은 다시 투자했다고 보고 계산, 환율 제외.</p></div>`;
+    <p class="fine"><span style="color:var(--down)">■</span> ${ab}배 미달 · <span style="color:var(--up)">■</span> ${ab}배 초과 · <span style="color:var(--accent)">│</span> 중앙값 · 원금 손실 ${p(sim.lossAbs)} · 과거 기록 기준</p></div>`;
 }
 
 // ----- 원금 회복 계산기: 지금 손실에서 원금까지 기초자산이 얼마나 움직여야 하나 (L배 vs 1배) -----
@@ -3863,18 +3860,17 @@ function recHTML(sym, r) {
   const auto = r && r.e < 0 ? r.e : -0.3, loss = recState.loss != null ? recState.loss : auto;
   if (!(loss < 0 && loss > -1)) return "";
   const one = 1 / (1 + loss) - 1, dir = v => `${v >= 0 ? "+" : ""}${fmt(v * 100)}%`;
-  const rows = [["곧장 갈 때", 0], ...(sd ? [["1달 동안 오르내리며", levDrag(L, sd, 21)], ["3달 동안 오르내리며", levDrag(L, sd, 63)]] : [])]
+  const rows = [["바로 회복", 0], ...(sd ? [["1개월 등락 후", levDrag(L, sd, 21)], ["3개월 등락 후", levDrag(L, sd, 63)]] : [])]
     .map(([t, dg]) => `<tr><td>${t}</td><td class="r num">${dir(recNeed(L, loss, dg))}</td></tr>`).join("");
-  return `<div class="lev-rec"><h3>🩹 원금 회복 계산기</h3>
-    <p class="fine" style="margin:0">${josa(nm, "이가")} 지금 손실이라면, 원금으로 돌아오려면 ${josa(uName, "이가")} 지금 가격에서 얼마나 ${L > 0 ? "올라야" : "내려야"} 할까요?</p>
-    <label class="rec-in">지금 손실률 <span class="g-in"><input id="recLoss" type="number" inputmode="decimal" min="-99" max="-1" step="1" value="${Math.round(loss * 100)}"><span>%</span></span>${recState.loss != null ? "" : r && r.e < 0 ? `<small class="fine">(위 성적표 기간 기준 ${pctS(r.e)})</small>` : `<small class="fine">(예시 값이에요. 직접 바꿔 보세요)</small>`}</label>
-    <table class="trades rec-t"><thead><tr><th>회복하는 방식</th><th class="r">필요한 움직임</th></tr></thead><tbody>${rows}
-      <tr><td>비교 · 1배로 ${fmt(-loss * 100, 0)}% 잃었다면</td><td class="r num">${dir(L > 0 ? one : 1 / (1 - loss) - 1)}</td></tr></tbody></table>
-    <p class="fine">${L > 0 ? `${ab}배라서 1배보다 덜 올라도 되지만,` : `인버스라서 ${josa(uName, "이가")} 내려야 회복되고,`} 오르내리며 회복하면 매일 리셋 때문에 ${sd ? `요즘 출렁임(하루 ±${fmt(sd * 100)}%) 기준으로 ` : ""}더 많이 움직여야 해요. 보수 연 1% 포함, 평균적인 경우의 계산이에요.</p></div>`;
+  return `<div class="lev-rec"><h3>원금 회복</h3>
+    <label class="rec-in">손실률 <span class="g-in"><input id="recLoss" type="number" inputmode="decimal" min="-99" max="-1" step="1" value="${Math.round(loss * 100)}"><span>%</span></span>${recState.loss != null ? "" : r && r.e < 0 ? `<small class="fine">기간 성적 기준</small>` : `<small class="fine">예시</small>`}</label>
+    <table class="trades rec-t"><thead><tr><th>${uName}</th><th class="r">필요 ${L > 0 ? "상승" : "하락"}률</th></tr></thead><tbody>${rows}
+      <tr><td>1배였다면</td><td class="r num">${dir(L > 0 ? one : 1 / (1 - loss) - 1)}</td></tr></tbody></table>
+    <p class="fine">등락이 길수록 더 많이 움직여야 해요.${sd ? ` 최근 일 변동성 ±${fmt(sd * 100)}% 기준.` : ""}</p></div>`;
 }
 
 // ----- 변동성 손실 예보: 최근 21거래일 기초자산 출렁임이 이어지고 가격이 제자리라면 1달 뒤 녹는 비율 -----
-const WX_LEVEL = d => d < 0.01 ? ["g", "맑음"] : d < 0.03 ? ["y", "주의"] : ["r", "위험"];
+const WX_LEVEL = d => d < 0.01 ? ["g", "양호"] : d < 0.03 ? ["y", "주의"] : ["r", "위험"];
 let wxAll = false;
 function renderWeather() {
   const box = document.getElementById("levWeather"); if (!box) return;
@@ -3885,14 +3881,14 @@ function renderWeather() {
   }).filter(Boolean).sort((a, b) => b.d - a.d);
   if (!rows.length) { box.innerHTML = ""; return; }
   const cnt = k => rows.filter(r => WX_LEVEL(r.d)[0] === k).length, show = wxAll ? rows : rows.slice(0, 10);
-  box.innerHTML = `<h2>🌦️ 변동성 손실 예보</h2>
-    <p class="sub" style="margin:0">요즘 출렁임이 1달 더 이어지고 기초자산이 <b>제자리</b>로 끝난다면, 레버리지 ETF가 얼마나 녹을지 미리 보여줘요.</p>
-    <div class="wx-legend"><span><i class="wx-dot r"></i>위험 3% 이상 · ${cnt("r")}개</span><span><i class="wx-dot y"></i>주의 1~3% · ${cnt("y")}개</span><span><i class="wx-dot g"></i>맑음 1% 미만 · ${cnt("g")}개</span></div>
-    <table class="trades wx-t"><thead><tr><th>ETF</th><th class="r">기초자산 하루 출렁임</th><th class="r">1달 예상 손실</th></tr></thead><tbody>
+  box.innerHTML = `<h2>변동성 예보</h2>
+    <p class="sub" style="margin:0">기초자산이 1개월 뒤 제자리일 때 예상 손실</p>
+    <div class="wx-legend"><span><i class="wx-dot r"></i>위험 ${cnt("r")}</span><span><i class="wx-dot y"></i>주의 ${cnt("y")}</span><span><i class="wx-dot g"></i>양호 ${cnt("g")}</span></div>
+    <table class="trades wx-t"><thead><tr><th>ETF</th><th class="r">일 변동성</th><th class="r">1개월</th></tr></thead><tbody>
     ${show.map(r => { const [c, t] = WX_LEVEL(r.d); return `<tr data-rep="${r.sym}"><td><i class="wx-dot ${c}" title="${t}"></i>${esc(levName(r.sym))}<small>${LEV_U[r.m.u].ko} ${r.m.L > 0 ? r.m.L + "배" : "인버스 " + -r.m.L + "배"}</small></td><td class="r num">±${fmt(r.sd * 100)}%</td><td class="r num neg">-${fmt(r.d * 100)}%</td></tr>`; }).join("")}
     </tbody></table>
-    ${rows.length > 10 ? `<div class="btns"><button type="button" id="wxMore">${wxAll ? "접기" : `${rows.length}개 모두 보기`}</button></div>` : ""}
-    <p class="fine">최근 21거래일 기초자산 출렁임 기준, 보수 연 1% 포함. 예측이 아니라 '지금 출렁임이 이어진다면'의 평균적인 계산이에요. 한 방향으로 쭉 움직이면 손실이 줄거나 이득이 될 수 있어요. 줄을 누르면 성적표로 이동해요.</p>`;
+    ${rows.length > 10 ? `<div class="btns"><button type="button" id="wxMore">${wxAll ? "접기" : `전체 ${rows.length}종`}</button></div>` : ""}
+    <p class="fine">최근 21거래일 기준 · 위험 3% 이상, 주의 1~3%</p>`;
   box.querySelectorAll("[data-rep]").forEach(tr => tr.addEventListener("click", () => { repState.sym = tr.dataset.rep; renderReport(); document.getElementById("levReport").scrollIntoView({ behavior: "smooth", block: "start" }); track("wx_open", { s: tr.dataset.rep }); }));
   const mb = document.getElementById("wxMore"); if (mb) mb.addEventListener("click", () => { wxAll = !wxAll; renderWeather(); });
 }
@@ -3903,16 +3899,16 @@ function renderReport() {
   const mine = [...new Set(levPositions().map(p => p.sym))].filter(levHas);
   const sym = levHas(repState.sym) ? repState.sym : mine[0] || "BITX";
   const r = levReport(sym, repState.n), m = LEV_MAP[sym], uName = LEV_U[m.u].ko, nm = levName(sym);
-  box.innerHTML = `<h2>레버리지 ETF 성적표</h2><p class="sub" style="margin:0">아무것도 넣지 않아도, 그 기간에 샀다면 어땠는지 보여줘요.</p>
+  box.innerHTML = `<h2>기간별 성적</h2>
     <div class="rep-ctl"><select id="repSym" aria-label="ETF 고르기">${LEV_ETFS.filter(([s]) => levHas(s)).map(([s, u, L]) => `<option value="${s}"${s === sym ? " selected" : ""}>${levOpt(s, u, L)}</option>`).join("")}</select>
       <div class="g-quick rep-per" role="group" aria-label="기간">${REP_PERIODS.map(([t, n]) => `<button type="button" data-n="${n}"${n === repState.n ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"'}>${t}</button>`).join("")}</div></div>
-    ${r ? `<p class="rep-line">${r.d0.slice(5).replace("-", "/")}에 샀다면 · ${josa(uName, "은는")} <b class="num ${r.u >= 0 ? "pos" : "neg"}">${pctS(r.u)}</b>, ${josa(nm, "은는")} <b class="num ${r.e >= 0 ? "pos" : "neg"}">${pctS(r.e)}</b></p>
+    ${r ? `<p class="rep-line">${r.d0.slice(5).replace("-", "/")} 매수 · ${josa(uName, "은는")} <b class="num ${r.u >= 0 ? "pos" : "neg"}">${pctS(r.u)}</b>, ${josa(nm, "은는")} <b class="num ${r.e >= 0 ? "pos" : "neg"}">${pctS(r.e)}</b></p>
     <dl class="lev-rows">
       <div><dt>정확히 ${Math.abs(r.L)}배였다면</dt><dd class="num ${r.exact >= 0 ? "pos" : "neg"}">${pctS(r.exact)}</dd></div>
       <div><dt>${r.decay < 0 ? "변동성 손실" : "추세 이득"} <small>실제 − 정확히 ${Math.abs(r.L)}배</small></dt><dd class="num ${r.decay >= 0 ? "pos" : "neg"}">${r.decay >= 0 ? "+" : ""}${fmt(r.decay * 100)}%p</dd></div>
       <div><dt>100만 원이었다면</dt><dd class="num ${r.e >= 0 ? "pos" : "neg"}">${wonS(1e6 * r.e)}${r.decay < 0 ? `<small class="dd-sub">그중 ${won(-1e6 * r.decay)} 변동성 손실</small>` : ""}</dd></div>
     </dl>${repChart(r)}
-    <p class="fine"><span style="color:var(--accent)">━</span> ${nm} · <span style="color:var(--c2)">╍</span> 정확히 ${Math.abs(r.L)}배 · <span style="color:var(--muted)">┅</span> ${uName}${r.short ? " · 상장한 지 얼마 안 돼서 기간이 짧아요" : ""} · 보수·추종오차 포함, ${r.div ? "분배금·배당은 다시 투자했다고 보고 계산, " : "배당 포함, "}환율 제외</p>` : `<p class="fine">이 기간의 시세 기록이 부족해요.</p>`}
+    <p class="fine"><span style="color:var(--accent)">━</span> ${nm} · <span style="color:var(--c2)">╍</span> 정확히 ${Math.abs(r.L)}배 · <span style="color:var(--muted)">┅</span> ${uName}${r.short ? " · 상장한 지 얼마 안 돼서 기간이 짧아요" : ""} · 보수 포함, 환율 제외</p>` : `<p class="fine">이 기간의 시세 기록이 부족해요.</p>`}
     ${simHTML(sym)}${recHTML(sym, r)}
     <div class="btns"><button type="button" id="repMine" class="primary">내 매수가로 계산하기</button><button type="button" id="repShare">링크 공유</button></div><p class="al-msg" id="repMsg" hidden></p>`;
   document.getElementById("repSym").addEventListener("change", e => { repState.sym = e.target.value; recState.loss = null; renderReport(); track("rep_sym", { s: e.target.value }); });
@@ -3942,15 +3938,15 @@ function levRankHTML(n = 21) {
   const all = LEV_ETFS.map(([s]) => s).filter(levHas).map(s => levReport(s, n)).filter(Boolean).sort((a, b) => a.decay - b.decay);
   if (!all.length) return "";
   const rows = rankAll ? all : all.slice(0, 8);
-  return `<div class="rank"><b>최근 1달 레버리지 성적표</b><small>지원 ETF ${all.length}종 · 변동성 손실이 큰 순서 · 누르면 자세히</small>
+  return `<div class="rank"><b>최근 1개월</b>
     <table class="trades rank-t"><thead><tr><th>ETF</th><th class="r">기초자산</th><th class="r">ETF</th><th class="r">변동성 손익</th></tr></thead><tbody>
     ${rows.map(r => `<tr data-rep="${r.sym}"><td>${esc(levName(r.sym))}<small>${LEV_U[LEV_MAP[r.sym].u].ko} ${r.L > 0 ? r.L + "배" : "인버스 " + -r.L + "배"}</small></td><td class="r num ${r.u >= 0 ? "pos" : "neg"}">${pctS(r.u)}</td><td class="r num ${r.e >= 0 ? "pos" : "neg"}">${pctS(r.e)}</td><td class="r num ${r.decay >= 0 ? "pos" : "neg"}">${r.decay >= 0 ? "+" : ""}${fmt(r.decay * 100)}%p</td></tr>`).join("")}
     </tbody></table>
-    ${all.length > 8 ? `<div class="btns"><button type="button" data-rankall>${rankAll ? "8개만 보기" : `${all.length}종 모두 보기`}</button></div>` : ""}
-    <div class="h-tools"><b>레버리지 탭의 새 도구</b>
-      <button type="button" data-tool="sim">🎲 보유 기간 시뮬레이터<small>아무 날에 사서 들고 있었다면</small></button>
-      <button type="button" data-tool="wx">🌦️ 변동성 손실 예보<small>1달 뒤 얼마나 녹을까</small></button>
-      <button type="button" data-tool="rec">🩹 원금 회복 계산기<small>원금까지 얼마나 올라야 할까</small></button></div></div>`;
+    ${all.length > 8 ? `<div class="btns"><button type="button" data-rankall>${rankAll ? "접기" : `전체 ${all.length}종`}</button></div>` : ""}
+    <div class="h-tools">
+      <button type="button" data-tool="sim">보유 기간별 성적</button>
+      <button type="button" data-tool="wx">변동성 예보</button>
+      <button type="button" data-tool="rec">원금 회복 계산</button></div></div>`;
 }
 function openTool(t) {
   goTab("lev");
@@ -3961,7 +3957,7 @@ function renderHomeLev() {
   const box = document.getElementById("homeLev"); if (!box || document.getElementById("view-home").hidden) return;
   const go = `<button type="button" class="primary" data-golev>레버리지 계산하기 →</button>`;
   if (levSample || !levHist) {
-    box.innerHTML = `${levHist ? levRankHTML() : ""}<div class="h-lev-empty"><b>내 레버리지 ETF도 계산해 보기</b><p>매수일과 매수 단가(원)만 넣거나, 토스 주문내역 캡처로 불러오면 돼요.</p><div class="btns">${go}</div></div>`;
+    box.innerHTML = `${levHist ? levRankHTML() : ""}<div class="h-lev-empty"><b>내 레버리지 ETF</b><p>매수일과 단가를 넣거나 토스 주문내역을 불러오세요.</p><div class="btns">${go}</div></div>`;
   } else {
     const { ok } = levCompute(levState.pos), sum = k => ok.reduce((a, g) => a + g[k], 0);
     if (!ok.length) { box.innerHTML = `<div class="h-lev-empty"><b>📈 레버리지</b><p>넣은 ETF를 계산하지 못했어요. 레버리지 탭에서 날짜와 단가를 확인해 주세요.</p><div class="btns">${go}</div></div>`; }
@@ -4157,10 +4153,10 @@ function renderAlerts() {
   if (!alState.clearForm) ["alSym", "alKind", "alVal", "alBase", "alNote"].forEach(id => { const el = document.getElementById(id); if (el) keep[id] = el.value; });
   const wasOpen = !!box.querySelector("details.al-form[open]");
   alState.clearForm = false;
-  const head = `<h2 id="al-title">🔔 내 규칙 알림</h2><p class="sub">익절·손절 기준을 미리 정해 두면, 가격이 닿는 순간 폰으로 알려드려요. 그때 내가 남긴 말도 같이 보여줘서, 욕심이나 공포에 흔들리지 않게 도와줘요.</p>`;
+  const head = `<h2 id="al-title">규칙 알림</h2><p class="sub">익절·손절가에 닿으면 알림을 보내요.</p>`;
   const msg = alState.msg ? `<p class="al-msg${alState.bad ? " bad" : ""}" role="status">${esc(alState.msg)}</p>` : "";
-  if (!sb) { box.innerHTML = head + `<p class="fine">알림은 포트핏 사이트(qkrwnsghd.github.io/portfit)에서 로그인하면 쓸 수 있어요.</p>`; return; }
-  if (!sbUser) { box.innerHTML = head + `<p class="fine">알림은 로그인해야 쓸 수 있어요. 규칙이 계정에 저장돼서 폰이 꺼져 있어도 서버가 대신 지켜봐요.</p><div class="btns"><button type="button" id="alLogin" class="primary">로그인하고 알림 쓰기</button></div>`;
+  if (!sb) { box.innerHTML = head + `<p class="fine">로그인 후 사용할 수 있어요.</p>`; return; }
+  if (!sbUser) { box.innerHTML = head + `<p class="fine">로그인 후 사용할 수 있어요.</p><div class="btns"><button type="button" id="alLogin" class="primary">로그인하고 알림 쓰기</button></div>`;
     document.getElementById("alLogin").addEventListener("click", () => document.getElementById("acctBtn").click()); return; }
   let dev;
   if (!alPushOK()) dev = IS_IOS && !IS_STANDALONE ? `<p class="note">아이폰은 포트핏을 <b>홈 화면에 추가</b>한 뒤 홈 화면 아이콘으로 열어야 알림을 받을 수 있어요. 사파리 아래 공유 버튼 → '홈 화면에 추가'를 눌러 주세요. (iOS 16.4 이상)</p>` : `<p class="note">이 브라우저는 알림을 지원하지 않아요. 폰에서는 홈 화면에 추가한 포트핏, PC에서는 크롬·엣지·사파리 최신 버전을 써 주세요.</p>`;
