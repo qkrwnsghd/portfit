@@ -459,6 +459,10 @@ textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; 
 .rank-t { width: 100%; table-layout: fixed; } .rank-t th, .rank-t td { padding: 7px 4px; font-size: 12.5px; }
 .rank-t th:first-child, .rank-t td:first-child { width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rank-t td.num { font-size: 12.5px; }
+.first { display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 16px; border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); border-radius: 16px; background: color-mix(in srgb, var(--accent) 8%, var(--surface)); font-size: 14px; font-weight: 600; }
+.first span { flex: 1; word-break: keep-all; }
+.first button { white-space: nowrap; padding: 7px 14px; font-size: 13.5px; }
+.first .first-x { border: 0; background: transparent; color: var(--muted); font-size: 20px; padding: 2px 6px; line-height: 1; }
 .demo-pick { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 10px; }
 .demo-pick button { padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; }
 .demo-pick button.on { background: var(--accent); color: var(--surface); border-color: var(--accent); }
@@ -881,7 +885,7 @@ footer a { color: var(--accent); }
 
   <footer>
     <details class="basis"><summary>데이터 출처</summary>
-    <div><b>데이터 갱신:</b> 모든 데이터는 <b>매일 저녁(한국 시간 18시 무렵) 자동으로</b> 새로 받아요. 최근 갱신: ETF 구성종목 <span id="dataAsof">불러오는 중</span>, 국내 종가 <span id="pricesAsof">–</span>, 레버리지 시세 기록 <span id="levAsof">–</span>.</div>
+    <div><b>데이터 갱신:</b> 모든 데이터는 <b>매일 저녁(한국 시간 18시 무렵) 자동으로</b> 새로 받아요. 레버리지 시세 기록은 평일 국내 장 마감 뒤(15:50)와 미국 장 마감 뒤(06:30)에도 받아요. 최근 갱신: ETF 구성종목 <span id="dataAsof">불러오는 중</span>, 국내 종가 <span id="pricesAsof">–</span>, 레버리지 시세 기록 <span id="levAsof">–</span>.</div>
     <div><b>ETF 구성종목:</b> 국내 ETF는 한국거래소 ETF 납부자산구성내역의 전체 구성종목과 업종 분류를 써요. <span id="usNote">미국 ETF 13종은 거래소가 종목별 비중 대신 주식 수만 공개해서, 그 주식 수에 미국 주가(야후 파이낸스)를 곱해 전체 구성종목의 비중을 직접 계산해요. 주가를 찾지 못한 일부 소형 종목은 빠질 수 있어요.</span></div>
     <div><b>레버리지 시세:</b> 지난 시세는 야후 파이낸스, 실시간은 야후 파이낸스·네이버 증권(국내)·바이낸스/코인베이스(코인)에서 받아요. 장이 닫힌 동안 코인 레버리지 ETF는 추정가예요. 각 카드의 '시세 출처 확인'에서 가격마다 출처와 시각을 볼 수 있어요.</div>
     <div><b>분류:</b> 섹터와 국가는 포트핏이 종목별로 붙인 분류예요. SK스퀘어는 SK하이닉스 지분이 핵심 자산이라 반도체로 분류했어요. 알파벳은 A·C 두 종류 주식을 합쳤어요. 판정 기준은 베타용 임시 기준이에요.</div>
@@ -2838,7 +2842,8 @@ function renderHome() {
   const heroAsk = next && next[2] === "lev" ? "" : null;
   if (next && next[2] === "lev" && levSample) next[1] = "계산하기";
 
-  box.innerHTML = `
+  let firstVisit = false; try { firstVisit = localStorage.getItem(WELCOME_KEY) !== "1"; } catch (_) {}
+  box.innerHTML = `${firstVisit && levSample ? `<div class="first" id="firstBar"><span>처음이라면 입력 없이 대표 종목으로 먼저 보세요.</span><button type="button" class="primary" id="firstGo">체험하기</button><button type="button" class="first-x" id="firstX" aria-label="닫기">×</button></div>` : ""}
     <section class="hero">
       <small>${today().replace(/-/g, ".")}</small>
       <h1>${levSample ? "레버리지 ETF, 1배보다 얼마나 벌고 잃었을까" : "내 레버리지 ETF"}</h1>
@@ -2865,6 +2870,12 @@ function renderHome() {
   bindInstall();
   document.getElementById("fbHome").addEventListener("click", openFeedback);
   document.getElementById("welAgain").addEventListener("click", () => openWelcome(true));
+  const fb = document.getElementById("firstBar");
+  if (fb) {
+    const done = how => { try { localStorage.setItem(WELCOME_KEY, "1"); } catch (_) {} fb.remove(); track("onboard_" + how); };
+    document.getElementById("firstX").addEventListener("click", () => done("skip"));
+    document.getElementById("firstGo").addEventListener("click", () => { done("start"); const d = document.querySelector("#homeLev .demo"); if (d) d.scrollIntoView({ behavior: "smooth", block: "start" }); });
+  }
 }
 
 // ---------- 익명 사용 통계 ----------
@@ -3046,12 +3057,12 @@ async function drawLevCard(c) {
     g.fillStyle = sc || "rgba(255,255,255,.55)"; g.font = font(600, 24); g.fillText(sub, cx, y + 120);
   };
   const usd0 = v => c.kr ? `${Math.round(v).toLocaleString("ko-KR")}원` : "$" + (v >= 100 ? Math.round(v).toLocaleString("en-US") : v.toFixed(2));
-  cell(0, `매수 시점 ${c.uName}`, usd0(c.Ub), "평균");
+  cell(0, `매수 시점 ${c.uName}`, usd0(c.Ub), c.buyTag || "평균");
   cell(1, `지금 ${c.uName}`, usd0(c.Un), pctS(c.ru), col(c.ru));
-  cell(2, `내 ${c.sym}`, pctS(c.re), `${Math.abs(c.L)}배 ${c.L < 0 ? "인버스" : "레버리지"}`, null);
+  cell(2, `${c.kind === "demo" ? "" : "내 "}${c.sym}`, pctS(c.re), `${Math.abs(c.L)}배 ${c.L < 0 ? "인버스" : "레버리지"}`, null);
   g.textAlign = "left"; y += 180;
   const A = c.amt, rows = [[`${c.uName} 1배였다면`, pctS(c.ru * Math.sign(c.L)), A ? wonS(A.one) : "비교"], [`정확히 ${Math.abs(c.L)}배였다면`, pctS(c.exact), A ? wonS(A.exact) : "이론"],
-    [`내 ${c.sym} 실제`, pctS(c.re), A ? wonS(A.actual) : "실제"], [c.decay < 0 ? "변동성 손실 (음의 복리)" : "추세 이득", c.pp(c.decay), A ? wonS(A.decay) : c.decay < 0 ? "손실" : "이득"]];
+    [`${c.kind === "demo" ? "" : "내 "}${c.sym} 실제`, pctS(c.re), A ? wonS(A.actual) : "실제"], [c.decay < 0 ? "변동성 손실 (음의 복리)" : "추세 이득", c.pp(c.decay), A ? wonS(A.decay) : c.decay < 0 ? "손실" : "이득"]];
   if (c.be != null && c.re < 0) rows.push([`본전까지 ${c.uName}`, pctS(c.be), "필요"]);
   rows.forEach(([k, v, tag], i) => {
     g.fillStyle = "rgba(255,255,255,.06)"; g.beginPath(); g.roundRect(P, y, W - 2 * P, 70, 18); g.fill();
@@ -3322,7 +3333,7 @@ const WHY = {
 function whyHTML(keys, L) {
   const H = levHist, items = keys.map(k => typeof WHY[k] === "function" ? WHY[k](L) : WHY[k]);
   items.push(`시세: 야후 파이낸스 일봉${H && H.kr ? ". 국내 지수는 KODEX 200·KODEX 코스닥150 가격으로 대신" : ""}. 코인은 뉴욕 16시 1시간 봉.`);
-  items.push(`${H ? H.asof + " 종가까지 · " : ""}매일 한국 시간 18:10 갱신`);
+  items.push(`${H ? H.asof + " 종가까지 · " : ""}평일 15:50(국내 마감 뒤)·06:30(미국 마감 뒤)·매일 18:10 갱신`);
   return `<details class="basis"><summary>근거</summary><ul>${items.map(t => `<li>${t}</li>`).join("")}</ul></details>`;
 }
 // 시나리오: 기초자산이 매일 moves 만큼 움직일 때
@@ -3956,6 +3967,14 @@ let rankAll = false;
 // 체험: 입력 없이 대표 종목을 눌러 1년 전 100만 원 결과 보기
 const DEMO = ["TQQQ", "SOXL", "TSLL", "122630", "BITX"];
 let demoSym = "TQQQ";
+function demoCardData(sym) {
+  const r = levReport(sym, 252); if (!r) return null;
+  const m = LEV_MAP[sym], H = levH(sym), U = H.under[m.u], i0 = H.dates.indexOf(r.d0), i1 = H.dates.indexOf(r.d1);
+  const nm = levName(sym), uName = LEV_U[m.u].ko, sg = Math.sign(m.L), lev = r.e - r.u * sg, pp = v => `${v >= 0 ? "+" : ""}${fmt(v * 100)}%p`;
+  return { kind: "demo", draw: drawLevCard, sym: nm, kr: m.kr, uName, L: m.L, title: `${nm} · 1년 전 100만 원`, buyTag: r.d0.replace(/-/g, "."),
+    ru: r.u, re: r.e, lev, decay: r.decay, exact: r.exact, Ub: U[i0], Un: U[i1], be: null, pp, shareText: `1년 전 ${nm}에 100만 원을 넣었다면`,
+    amt: { lev: 1e6 * lev, one: 1e6 * r.u * sg, exact: 1e6 * r.exact, actual: 1e6 * r.e, decay: 1e6 * r.decay, total: 1e6 * r.e, cost: 1e6 } };
+}
 function demoHTML() {
   const list = DEMO.filter(levHas); if (!list.length) return "";
   if (!list.includes(demoSym)) demoSym = list[0];
@@ -3974,7 +3993,8 @@ function demoHTML() {
     ${repChart(r)}
     <p class="fine"><span style="color:var(--accent)">━</span> ${esc(nm)} · <span style="color:var(--c2)">╍</span> 정확히 ${ab}배 · <span style="color:var(--muted)">┅</span> ${uName}${r.short ? " · 기록이 1년보다 짧아요" : ""}</p>
     ${whyHTML(["ret", "exact", "decay"], r.L)}
-    <div class="btns"><button type="button" data-rep="${demoSym}">${esc(short(nm))} 자세히</button><button type="button" class="primary" data-golev>내 매수가로 계산 →</button></div>
+    <div class="btns"><button type="button" data-rep="${demoSym}">${esc(short(nm))} 자세히</button><button type="button" data-demoshare>이미지 공유</button><button type="button" class="primary" data-golev>내 매수가로 계산 →</button></div>
+    <p class="al-msg" id="demoMsg" role="status" hidden></p>
   </div>`;
 }
 function levRankHTML(n = 21) {
@@ -4024,6 +4044,7 @@ function renderHomeLev() {
   box.querySelectorAll("[data-rep]").forEach(tr => tr.addEventListener("click", () => openReport(tr.dataset.rep)));
   box.querySelectorAll("[data-rankall]").forEach(b => b.addEventListener("click", () => { rankAll = !rankAll; renderHomeLev(); }));
   box.querySelectorAll("[data-tool]").forEach(b => b.addEventListener("click", () => openTool(b.dataset.tool)));
+  box.querySelectorAll("[data-demoshare]").forEach(b => b.addEventListener("click", () => shareCard(demoCardData(demoSym), `portfit-${demoSym}-1y.png`, document.getElementById("demoMsg"))));
   box.querySelectorAll("[data-demo]").forEach(b => b.addEventListener("click", () => { demoSym = b.dataset.demo; renderHomeLev(); track("demo", { s: demoSym }); }));
 }
 function renderLevResults() {
@@ -4322,7 +4343,7 @@ showTab(location.hash.slice(1));
 })();
 initAccount().then(() => flushTrack());
 trackVisit();
-if (!location.hash || location.hash === "#home") setTimeout(() => openWelcome(false), 400);
+
 
 // ---------- 검진 기록 ----------
 function historyHTML() {
