@@ -96,7 +96,7 @@ def page(sym, name, uko, L, s):
 
 def main():
     H = json.load(open(os.path.join(HERE, "lev_hist.json"), encoding="utf-8"))
-    urls = [SITE]
+    urls = [SITE, SITE + "about/"]   # 앱, 소개 페이지
     n = 0
     for grp in [H, H.get("kr")]:
         if not grp:
