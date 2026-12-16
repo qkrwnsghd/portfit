@@ -420,8 +420,12 @@ textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; 
 .lev-fut { background: var(--soft); border-radius: 14px; padding: 10px 12px; margin: 10px 0; }
 .lev-fut summary { cursor: pointer; font-weight: 700; font-size: 14px; }
 .lev-fut-t td, .lev-fut-t th { padding: 5px 6px; font-size: 13px; }
-.sc-pre { margin: 10px 0; flex-wrap: wrap; }
-.sc-kpi { margin: 6px 0 0; }
+.g-quick.sc-pre { margin: 12px 0 14px; flex-wrap: wrap; gap: 8px; }
+.g-quick.sc-pre button { padding: 6px 12px; }
+.kpis.sc-kpi { margin: 6px 0 0; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.kpis.sc-kpi .kpi { display: flex; flex-direction: column; justify-content: space-between; gap: 4px; }
+#scenBox .al-grid { align-items: end; }
+@media (max-width: 420px) { .kpis.sc-kpi .kpi { padding: 10px 10px; } .kpis.sc-kpi .kpi span { font-size: 11px; } .kpis.sc-kpi .kpi b { font-size: 18px; } }
 .lev-src { background: var(--surface); border-radius: 16px; padding: 12px 14px; box-shadow: var(--shadow); }
 .lev-src summary { cursor: pointer; font-weight: 700; font-size: 14px; }
 .lev-src td, .lev-src th { font-size: 12.5px; padding: 6px; vertical-align: top; }
