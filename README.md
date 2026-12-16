@@ -4,6 +4,7 @@
 종목을 추천하지 않고, 사용자가 이미 보유한 자산의 현재 상태만 계산해 보여줍니다.
 
 - 서비스 주소: https://qkrwnsghd.github.io/portfit/
+- 소개 페이지: https://qkrwnsghd.github.io/portfit/about/
 - 개발: 박준홍 (한림대학교 경영학과), 기획·데이터 수집·화면·서버 전 과정을 혼자 진행
 
 ## 화면

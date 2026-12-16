@@ -1,0 +1,767 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>포트핏 · 레버리지 ETF, 1배보다 얼마나 벌고 잃었을까</title>
+<meta name="description" content="레버리지 ETF를 1배와 비교해 레버리지 효과와 변동성 손실을 계산하는 포트핏. 지원 ETF 50종, 실제 시세로 계산하고 종목은 추천하지 않아요.">
+<link rel="canonical" href="https://qkrwnsghd.github.io/portfit/about/">
+<meta name="theme-color" content="#07090D">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="포트핏">
+<meta property="og:title" content="포트핏 · 레버리지 ETF, 1배보다 얼마나 벌고 잃었을까">
+<meta property="og:description" content="레버리지 효과와 변동성 손실을 실제 시세로 계산해요. 종목 추천 없이, 내 투자를 검진하는 계산기.">
+<meta property="og:url" content="https://qkrwnsghd.github.io/portfit/about/">
+<meta property="og:image" content="https://qkrwnsghd.github.io/portfit/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+/* 포트핏 소개 페이지
+   앱과 같은 색(검은 바탕, 민트 하나, 오르면 빨강·내리면 파랑)과 글꼴을 쓰고,
+   기능 목록만 앱의 밝은 테마로 '검진표' 종이처럼 보여준다.
+   CSS·JS를 이 파일 안에 둔 이유: 앱의 서비스 워커가 HTML만 항상 새로 받기 때문 */
+:root {
+  --bg: #07090D; --panel: #0D1117; --panel-2: #0A0E14; --line: #1C2330; --line-2: #263042;
+  --ink: #E6EAF2; --muted: #8A93A6; --faint: #5E677A;
+  --mint: #3CF2D0; --mint-ink: #04110E; --amber: #F2B84B; --up: #FF4D5A; --down: #3D8BFF;
+  --paper: #FFFFFF; --paper-bg: #F1F3F8; --paper-ink: #141B33; --paper-muted: #5B6584; --paper-line: #E0E4EF; --paper-accent: #087F71; --paper-soft: #E1F6F2;
+  --font: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --num: "IBM Plex Mono", "SF Mono", ui-monospace, Menlo, monospace;
+  --wrap: 1120px;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 76px; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 400 16px/1.65 var(--font); -webkit-font-smoothing: antialiased;
+  word-break: keep-all; overflow-wrap: anywhere;
+}
+img { display: block; max-width: 100%; }
+a { color: inherit; }
+button { font: inherit; color: inherit; }
+.num { font-family: var(--num); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.pos { color: var(--up); } .neg { color: var(--down); }
+.wrap { width: min(var(--wrap), 100% - 40px); margin-inline: auto; }
+:focus-visible { outline: 2px solid var(--mint); outline-offset: 3px; border-radius: 6px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------- 머리글 ---------- */
+.top {
+  position: sticky; top: 0; z-index: 20;
+  background: rgba(7, 9, 13, .86); backdrop-filter: saturate(1.4) blur(12px); -webkit-backdrop-filter: saturate(1.4) blur(12px);
+  border-bottom: 1px solid transparent; transition: border-color .2s;
+}
+.top.scrolled { border-bottom-color: var(--line); }
+.top .wrap { display: flex; align-items: center; gap: 28px; height: 64px; }
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 700; font-size: 18px; letter-spacing: -0.02em; }
+.brand img { width: 32px; height: 32px; border-radius: 8px; }
+.top nav { display: flex; gap: 22px; margin-left: auto; font-size: 14px; }
+.top nav a { text-decoration: none; color: var(--muted); }
+.top nav a:hover { color: var(--ink); }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 46px; padding: 0 20px; border-radius: 12px; border: 1px solid var(--line-2);
+  background: transparent; text-decoration: none; font-weight: 600; font-size: 15px; cursor: pointer; white-space: nowrap;
+}
+.btn:hover { border-color: var(--muted); }
+.btn.primary { background: var(--mint); color: var(--mint-ink); border-color: var(--mint); box-shadow: 0 0 0 0 rgba(60, 242, 208, .0); }
+.btn.primary:hover { box-shadow: 0 6px 28px -6px rgba(60, 242, 208, .55); }
+.btn.small { min-height: 38px; padding: 0 14px; font-size: 14px; border-radius: 10px; }
+
+/* ---------- 첫 화면: 모니터 ---------- */
+.hero { padding: 56px 0 40px; }
+.hero h1 {
+  margin: 0; font-size: clamp(40px, 6vw, 70px); line-height: 1.08; font-weight: 700; letter-spacing: -0.04em;
+}
+.hero h1 span { display: block; white-space: nowrap; }
+.hero .lead { margin: 0; font-size: clamp(17px, 1.6vw, 19px); color: var(--muted); max-width: 26ch; }
+.hero .cta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+.hero-grid { display: grid; grid-template-columns: auto minmax(0, 360px); justify-content: space-between; gap: 32px 48px; align-items: end; }
+.hero-side { padding-bottom: 8px; }
+
+.monitor {
+  margin-top: 44px; border: 1px solid var(--line); border-radius: 18px; background: var(--panel-2); overflow: hidden;
+}
+.mon-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; padding: 16px 20px; border-bottom: 1px solid var(--line); }
+.mon-bar h2 { margin: 0; font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  min-height: 34px; padding: 0 13px; border-radius: 999px; border: 1px solid var(--line-2); background: transparent;
+  font-size: 13.5px; font-weight: 500; cursor: pointer;
+}
+.chip:hover { border-color: var(--muted); }
+.chip[aria-pressed="true"] { background: var(--mint); border-color: var(--mint); color: var(--mint-ink); font-weight: 600; }
+.mon-when { margin-left: auto; color: var(--muted); font-size: 13px; }
+.mon-body { display: grid; grid-template-columns: minmax(0, 1fr) 280px; }
+.scope {
+  position: relative; min-height: 260px; padding: 18px 8px 8px 0;
+  background-color: var(--panel-2);
+  background-image:
+    linear-gradient(rgba(60, 242, 208, .075) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(60, 242, 208, .075) 1px, transparent 1px),
+    linear-gradient(rgba(60, 242, 208, .03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(60, 242, 208, .03) 1px, transparent 1px);
+  background-size: 100px 100px, 100px 100px, 20px 20px, 20px 20px;
+  background-position: -1px -1px;
+}
+.scope svg { display: block; width: 100%; height: auto; }
+.scope .msg { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-size: 14px; text-align: center; padding: 20px; }
+.vitals { border-left: 1px solid var(--line); display: grid; grid-auto-rows: 1fr; }
+.vital { padding: 16px 20px; border-bottom: 1px solid var(--line); display: grid; align-content: center; gap: 2px; }
+.vital:last-child { border-bottom: 0; }
+.vital dt { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
+.vital dd { margin: 0; font-family: var(--num); font-variant-numeric: tabular-nums; font-size: clamp(22px, 2.3vw, 28px); font-weight: 600; letter-spacing: -0.02em; line-height: 1.25; }
+.vital.main dd { font-size: clamp(28px, 3vw, 36px); }
+.sw { flex: none; width: 18px; height: 0; border-top: 2.5px solid var(--mint); }
+.sw.x { border-top: 2px dashed var(--amber); }
+.sw.u { border-top: 2px dotted var(--muted); }
+.sw.gap { height: 10px; border: 0; background: rgba(242, 184, 75, .28); border-radius: 2px; }
+.mon-foot { display: flex; flex-wrap: wrap; gap: 8px 16px; justify-content: space-between; align-items: center; padding: 12px 20px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+.mon-foot a { color: var(--mint); text-decoration: none; font-weight: 600; }
+.mon-foot a:hover { text-decoration: underline; }
+
+/* ---------- 공통 구역 ---------- */
+section.block { padding: 104px 0 0; }
+.block h2 { margin: 0; font-size: clamp(28px, 3.4vw, 40px); line-height: 1.2; letter-spacing: -0.03em; font-weight: 700; }
+.block .intro { margin: 14px 0 0; color: var(--muted); max-width: 46ch; font-size: 17px; }
+.head-row { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px 40px; }
+
+/* ---------- 변동성 손실 ---------- */
+.decay { margin-top: 36px; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 0; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; background: var(--panel); }
+.decay-plot { padding: 22px 22px 12px; border-right: 1px solid var(--line); }
+.decay-plot svg { width: 100%; height: auto; display: block; }
+.decay-ctl { padding: 22px; display: grid; gap: 22px; align-content: start; }
+.ctl label, .ctl .lab { display: flex; justify-content: space-between; align-items: baseline; font-size: 14px; color: var(--muted); }
+.ctl output { font-family: var(--num); color: var(--ink); font-size: 18px; font-weight: 600; }
+input[type=range] { width: 100%; margin: 12px 0 0; accent-color: var(--mint); height: 28px; }
+.seg { display: inline-flex; border: 1px solid var(--line-2); border-radius: 10px; padding: 3px; gap: 3px; margin-top: 10px; }
+.seg button { border: 0; background: transparent; padding: 6px 16px; border-radius: 7px; cursor: pointer; font-weight: 500; font-size: 14px; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--line-2); color: var(--ink); }
+.decay-out { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--line); margin: 0 -22px -22px; }
+.decay-out div { padding: 14px 22px; border-bottom: 1px solid var(--line); }
+.decay-out div:nth-child(odd) { border-right: 1px solid var(--line); }
+.decay-out div:nth-last-child(-n+2) { border-bottom: 0; }
+.decay-out dt { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+.decay-out dd { margin: 2px 0 0; font-family: var(--num); font-size: 22px; font-weight: 600; letter-spacing: -0.02em; }
+.decay-note { margin: 14px 0 0; color: var(--faint); font-size: 13px; }
+
+/* ---------- 검진 항목: 밝은 종이 ---------- */
+.sheet-wrap { margin-top: 36px; display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 48px; align-items: start; }
+.sheet {
+  background: var(--paper); color: var(--paper-ink); border-radius: 6px;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .6) inset, 0 30px 80px -30px rgba(0, 0, 0, .8);
+  padding: 30px 32px 26px; position: relative;
+}
+.sheet-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding-bottom: 18px; border-bottom: 2px solid var(--paper-ink); }
+.sheet-head b { font-size: 20px; letter-spacing: -0.02em; }
+.sheet-head img { width: 30px; height: 30px; border-radius: 7px; }
+.sheet-head .who { display: flex; align-items: center; gap: 10px; }
+.sheet-head span { font-size: 13px; color: var(--paper-muted); }
+.sheet-cols, .item > button { display: grid; grid-template-columns: 150px minmax(0, 1fr) 170px; gap: 16px; }
+.sheet-cols { padding: 12px 12px; font-size: 12.5px; color: var(--paper-muted); border-bottom: 1px solid var(--paper-line); }
+.group { margin: 0; padding: 16px 12px 6px; font-size: 13px; font-weight: 600; color: var(--paper-accent); }
+.items { list-style: none; margin: 0; padding: 0; }
+.item { border-bottom: 1px solid var(--paper-line); }
+.item > button {
+  width: 100%; text-align: left; border: 0; background: transparent; color: var(--paper-ink); cursor: pointer;
+  padding: 13px 12px; border-radius: 6px; align-items: baseline; position: relative;
+}
+.item > button:hover { background: var(--paper-bg); }
+.item > button[aria-expanded="true"] { background: var(--paper-soft); }
+.item > button[aria-expanded="true"]::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 2px; background: var(--paper-accent); }
+.item .nm { font-weight: 600; font-size: 15.5px; letter-spacing: -0.01em; }
+.item .what { font-size: 14.5px; color: #2B3452; }
+.item .need { font-size: 13.5px; color: var(--paper-muted); }
+.item .need.none { color: var(--paper-accent); font-weight: 500; }
+.item :focus-visible { outline-color: var(--paper-accent); }
+.item .shot { display: none; }
+.sheet-foot { margin: 18px 0 0; font-size: 12.5px; color: var(--paper-muted); }
+
+.phone-col { position: sticky; top: 96px; display: grid; gap: 14px; justify-items: center; }
+.phone {
+  width: 300px; border-radius: 44px; padding: 10px; background: #000;
+  box-shadow: 0 0 0 1px var(--line-2), 0 40px 90px -30px rgba(60, 242, 208, .18);
+}
+.phone .screen { border-radius: 34px; overflow: hidden; aspect-ratio: 390 / 800; background: var(--bg); position: relative; }
+.phone .screen img { width: 100%; height: 100%; object-fit: cover; transition: opacity .18s ease; }
+.phone-cap { font-size: 13px; color: var(--muted); text-align: center; min-height: 20px; }
+
+/* ---------- 영상 ---------- */
+.film { margin-top: 36px; border-radius: 18px; overflow: hidden; border: 1px solid var(--line); background: #000; }
+.film video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: #000; }
+
+/* ---------- 지원 ETF ---------- */
+.etf-groups { margin-top: 36px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; border-top: 1px solid var(--line); }
+.etf-group { padding: 22px 24px 8px 0; }
+.etf-group + .etf-group { padding-left: 24px; border-left: 1px solid var(--line); }
+.etf-group h3 { margin: 0 0 12px; font-size: 15px; font-weight: 600; display: flex; justify-content: space-between; }
+.etf-group h3 span { color: var(--muted); font-family: var(--num); font-weight: 500; }
+.etf-group ul { list-style: none; margin: 0; padding: 0; }
+.etf-group li a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; padding: 8px 0; text-decoration: none; border-bottom: 1px solid rgba(28, 35, 48, .6); }
+.etf-group li a:hover .t { color: var(--mint); }
+.etf-group .t { font-weight: 500; font-size: 14.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.etf-group .u { color: var(--muted); font-size: 13px; white-space: nowrap; }
+.etf-sub { margin: 6px 0 4px; font-size: 12.5px; color: var(--faint); }
+.etf-more { display: none; }
+
+/* ---------- 데이터·원칙 ---------- */
+.facts { margin-top: 36px; display: grid; grid-template-columns: 1fr 1fr; gap: 0; border-top: 1px solid var(--line); }
+.facts > div { padding: 26px 32px 6px 0; }
+.facts > div + div { padding-left: 32px; border-left: 1px solid var(--line); }
+.facts h3 { margin: 0 0 8px; font-size: 18px; letter-spacing: -0.01em; }
+.facts dl { margin: 0; }
+.facts dl div { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 16px; padding: 12px 0; border-bottom: 1px solid rgba(28, 35, 48, .6); }
+.facts dt { color: var(--muted); font-size: 14px; }
+.facts dd { margin: 0; font-size: 15px; }
+.facts ul { list-style: none; margin: 0; padding: 0; }
+.facts li { padding: 12px 0; border-bottom: 1px solid rgba(28, 35, 48, .6); font-size: 15px; display: flex; gap: 12px; }
+.facts li::before { content: ""; flex: none; width: 6px; height: 6px; margin-top: 10px; border-radius: 50%; background: var(--mint); }
+
+/* ---------- 마무리 ---------- */
+.close { margin-top: 120px; padding: 88px 0 80px; border-top: 1px solid var(--line); position: relative; overflow: hidden; }
+.close .wrap { display: grid; gap: 26px; justify-items: start; position: relative; }
+.close h2 { margin: 0; font-size: clamp(32px, 5vw, 60px); line-height: 1.14; letter-spacing: -0.035em; }
+.close .url { font-family: var(--num); color: var(--muted); font-size: 15px; }
+.close svg.trace { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 140px; opacity: .55; pointer-events: none; }
+footer { border-top: 1px solid var(--line); padding: 28px 0 48px; color: var(--muted); font-size: 13px; }
+footer .wrap { display: grid; gap: 12px; }
+footer .links { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+footer a { color: var(--ink); text-decoration: none; }
+footer a:hover { text-decoration: underline; }
+
+/* ---------- 좁은 화면 ---------- */
+@media (max-width: 960px) {
+  .top nav { display: none; }
+  .top .wrap { justify-content: space-between; }
+  .hero-grid { grid-template-columns: 1fr; gap: 22px; }
+  .mon-body { grid-template-columns: 1fr; }
+  .vitals { border-left: 0; border-top: 1px solid var(--line); grid-template-columns: 1fr 1fr; grid-auto-rows: auto; }
+  .vital.main, .vital:last-child { grid-column: 1 / -1; }
+  .vital:nth-child(2) { border-right: 1px solid var(--line); }
+  .vital.main dd { font-size: 30px; }
+  .vital dd { font-size: 21px; }
+  .decay { grid-template-columns: 1fr; }
+  .decay-plot { border-right: 0; border-bottom: 1px solid var(--line); }
+  .sheet-wrap { grid-template-columns: 1fr; }
+  .phone-col { display: none; }
+  .item .shot { padding: 4px 12px 18px; }
+  .item > button[aria-expanded="true"] + .shot { display: grid; gap: 12px; justify-items: center; }
+  .item .shot .phone { width: min(280px, 100%); box-shadow: 0 0 0 1px #C9D0DE; }
+  .etf-groups { grid-template-columns: 1fr; }
+  .etf-group, .etf-group + .etf-group { padding: 22px 0 16px; border-left: 0; }
+  .etf-group + .etf-group { border-top: 1px solid var(--line); }
+  .etf-group.long:not(.open) .etf-list { max-height: 330px; overflow: hidden; -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }
+  .etf-group.long .etf-more { display: inline-flex; margin-top: 10px; }
+  .facts { grid-template-columns: 1fr; }
+  .facts > div, .facts > div + div { padding: 24px 0 6px; border-left: 0; }
+  .facts > div + div { border-top: 1px solid var(--line); margin-top: 18px; }
+}
+@media (max-width: 640px) {
+  .wrap { width: min(var(--wrap), 100% - 32px); }
+  .hero { padding-top: 40px; }
+  .monitor { margin-top: 36px; border-radius: 14px; }
+  .mon-bar { padding: 14px 16px; }
+  .mon-when { margin-left: 0; width: 100%; }
+  .scope { min-height: 220px; }
+  .vital { padding: 12px 16px; }
+  .mon-foot { padding: 12px 16px; }
+  section.block { padding-top: 80px; }
+  .sheet { padding: 22px 16px 18px; border-radius: 4px; }
+  .sheet-cols { display: none; }
+  .item > button { grid-template-columns: 1fr; gap: 2px; padding: 12px 12px; }
+  .group { padding-top: 14px; }
+  .decay-plot, .decay-ctl { padding: 18px 16px 10px; }
+  .decay-out { margin: 0 -16px -18px; }
+  .decay-out div { padding: 12px 16px; }
+  .decay-out dd { font-size: 19px; }
+  .facts dl div { grid-template-columns: 96px minmax(0, 1fr); }
+  .close { margin-top: 96px; padding: 64px 0 72px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .phone .screen img { transition: none; }
+}
+</style>
+</head>
+<body>
+
+<header class="top" id="top">
+  <div class="wrap">
+    <a class="brand" href="./" aria-label="포트핏 소개 처음으로"><img src="../icon-192.png" alt="" width="32" height="32">포트핏</a>
+    <nav aria-label="소개 페이지 구역">
+      <a href="#decay">변동성 손실</a>
+      <a href="#tools">기능</a>
+      <a href="#film">영상</a>
+      <a href="#etfs">지원 ETF</a>
+      <a href="#data">데이터</a>
+    </nav>
+    <a class="btn primary small" href="../">포트핏 열기</a>
+  </div>
+</header>
+
+<main>
+  <!-- 첫 화면: 실제 시세로 그린 1년 성적 -->
+  <section class="hero">
+    <div class="wrap">
+      <div class="hero-grid">
+        <h1><span>레버리지 ETF,</span><span>1배보다 얼마나</span><span>벌고 잃었을까</span></h1>
+        <div class="hero-side">
+          <p class="lead">종목 추천 없이, 내 투자를 숫자로 검진하는 계산기.</p>
+          <div class="cta">
+            <a class="btn primary" href="../">포트핏 열기</a>
+            <a class="btn" href="../#lev">내 매수가로 계산</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="monitor" aria-labelledby="mon-title">
+        <div class="mon-bar">
+          <h2 id="mon-title">1년 전 100만 원을 넣었다면</h2>
+          <div class="chips" role="group" aria-label="종목" id="demoChips"></div>
+          <span class="mon-when num" id="monWhen"></span>
+        </div>
+        <div class="mon-body">
+          <div class="scope" id="scope"><p class="msg" id="scopeMsg">시세 기록을 불러오는 중이에요</p></div>
+          <dl class="vitals" id="vitals">
+            <div class="vital main"><dt><span class="sw"></span><span id="vEtfName">ETF</span></dt><dd id="vEtf">–</dd></div>
+            <div class="vital"><dt><span class="sw u"></span><span id="vOneName">1배였다면</span></dt><dd id="vOne">–</dd></div>
+            <div class="vital"><dt><span class="sw x"></span><span id="vExactName">정확히 N배였다면</span></dt><dd id="vExact">–</dd></div>
+            <div class="vital"><dt><span class="sw gap"></span><span id="vDecayName">변동성 손실</span></dt><dd id="vDecay">–</dd></div>
+          </dl>
+        </div>
+        <div class="mon-foot">
+          <span id="monNote">실제 종가 기준, 보수 포함·환율 제외</span>
+          <a id="monLink" href="../#lev">이 종목 자세히 보기</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 변동성 손실: 오르내리기만 해도 녹는 이유 -->
+  <section class="block" id="decay" aria-labelledby="decay-title">
+    <div class="wrap">
+      <h2 id="decay-title">변동성 손실</h2>
+      <p class="intro">기초자산이 오르내리기만 해도, 매일 배율을 다시 맞추는 레버리지 ETF는 손실이 쌓여요.</p>
+      <div class="decay">
+        <div class="decay-plot" id="decayPlot"></div>
+        <div class="decay-ctl">
+          <div class="ctl">
+            <label for="swing"><span>하루 움직임</span><output id="swingOut" for="swing" class="num">±5%</output></label>
+            <input type="range" id="swing" min="1" max="10" step="1" value="5">
+          </div>
+          <div class="ctl">
+            <span class="lab"><span>배율</span></span>
+            <div class="seg" role="group" aria-label="배율" id="levSeg">
+              <button type="button" data-l="2" aria-pressed="false">2배</button>
+              <button type="button" data-l="3" aria-pressed="true">3배</button>
+            </div>
+          </div>
+          <dl class="decay-out" id="decayOut">
+            <div><dt><span class="sw u"></span>기초자산</dt><dd id="dU">–</dd></div>
+            <div><dt><span class="sw x"></span><span id="dExactName">정확히 3배</span></dt><dd id="dX">–</dd></div>
+            <div><dt><span class="sw"></span><span id="dEtfName">3배 ETF</span></dt><dd id="dE">–</dd></div>
+            <div><dt><span class="sw gap"></span>변동성 손실</dt><dd id="dD">–</dd></div>
+          </dl>
+        </div>
+      </div>
+      <p class="decay-note" id="decayNote">20거래일 동안 +5%, −5%를 번갈아 반복한 경우. 보수 제외.</p>
+    </div>
+  </section>
+
+  <!-- 기능: 검진표 -->
+  <section class="block" id="tools" aria-labelledby="tools-title">
+    <div class="wrap">
+      <div class="head-row">
+        <div>
+          <h2 id="tools-title">검진 항목</h2>
+          <p class="intro">보유한 것만 넣으면 지금 상태를 계산해요. 일부는 입력 없이 바로 볼 수 있어요.</p>
+        </div>
+      </div>
+      <div class="sheet-wrap">
+        <div class="sheet">
+          <div class="sheet-head">
+            <span class="who"><img src="../icon-192.png" alt="" width="30" height="30"><b>포트핏 검진표</b></span>
+            <span>항목 9개</span>
+          </div>
+          <div class="sheet-cols" aria-hidden="true"><span>항목</span><span>보는 것</span><span>넣을 것</span></div>
+          <p class="group">레버리지 ETF</p>
+          <ul class="items" id="itemsLev"></ul>
+          <p class="group">포트폴리오와 습관</p>
+          <ul class="items" id="itemsPf"></ul>
+          <p class="sheet-foot">항목을 누르면 실제 앱 화면이 보여요. 화면 속 숫자는 앱의 예시 입력으로 계산한 값이에요.</p>
+        </div>
+        <div class="phone-col" aria-live="polite">
+          <div class="phone"><div class="screen"><img id="phoneImg" src="img/lev-pnl.webp?v=1" alt="" width="390" height="800"></div></div>
+          <p class="phone-cap" id="phoneCap"></p>
+          <a class="btn small" id="phoneGo" href="../#lev">앱에서 열기</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 영상 -->
+  <section class="block" id="film" aria-labelledby="film-title">
+    <div class="wrap">
+      <h2 id="film-title">30초 소개</h2>
+      <div class="film">
+        <video controls playsinline preload="none" poster="media/poster.jpg?v=1" aria-label="포트핏 30초 소개 영상">
+          <source src="media/portfit-30s.mp4?v=1" type="video/mp4">
+        </video>
+      </div>
+    </div>
+  </section>
+
+  <!-- 지원 ETF -->
+  <section class="block" id="etfs" aria-labelledby="etfs-title">
+    <div class="wrap">
+      <div class="head-row">
+        <div>
+          <h2 id="etfs-title">지원 ETF <span class="num" id="etfCount2">50</span>종</h2>
+          <p class="intro">누르면 그 ETF의 기간별 성적이 열려요.</p>
+        </div>
+      </div>
+      <div class="etf-groups" id="etfGroups"></div>
+    </div>
+  </section>
+
+  <!-- 데이터와 원칙 -->
+  <section class="block" id="data" aria-labelledby="data-title">
+    <div class="wrap">
+      <h2 id="data-title">데이터와 원칙</h2>
+      <div class="facts">
+        <div>
+          <h3>데이터</h3>
+          <dl>
+            <div><dt>자동 갱신</dt><dd>매일 18:10 구성종목·종가<br>평일 15:50·06:30 레버리지 시세</dd></div>
+            <div><dt>출처</dt><dd>한국거래소, 야후 파이낸스, 네이버 증권</dd></div>
+            <div><dt>시세 기록</dt><dd class="num" id="histRange">2024.12.18부터</dd></div>
+            <div><dt>마지막 종가</dt><dd class="num" id="lastClose">–</dd></div>
+          </dl>
+        </div>
+        <div>
+          <h3>원칙</h3>
+          <ul>
+            <li>종목 추천과 매매 권유 없음</li>
+            <li>거래내역 원본은 브라우저 안에서만 계산</li>
+            <li>로그인 없이 사용, 기록은 이 기기에 저장</li>
+            <li>로그인 기록은 본인만 조회</li>
+            <li>홈 화면에 추가하면 앱처럼 실행</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="close" aria-labelledby="close-title">
+    <svg class="trace" viewBox="0 0 1200 140" preserveAspectRatio="none" aria-hidden="true">
+      <polyline fill="none" stroke="#3CF2D0" stroke-width="1.5" points="0,100 520,100 545,100 560,70 575,128 592,28 610,118 625,100 650,100 1200,100"/>
+    </svg>
+    <div class="wrap">
+      <h2 id="close-title">종목 추천 없이,<br>내 투자를 검진하세요</h2>
+      <a class="btn primary" href="../">포트핏 열기</a>
+      <span class="url">qkrwnsghd.github.io/portfit</span>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p style="margin:0">포트핏은 입력한 정보를 바탕으로 현재 상태를 계산해 보여줄 뿐, 특정 금융투자상품의 매매를 권유하지 않습니다. 투자 판단과 책임은 이용자 본인에게 있습니다.</p>
+    <div class="links">
+      <a href="../">포트핏 앱</a>
+      <a href="../terms.html">이용약관</a>
+      <a href="../privacy.html">개인정보처리방침</a>
+      <a href="https://github.com/qkrwnsghd/portfit">GitHub</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+(() => {
+"use strict";
+const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+// ---------- 앱과 같은 표기 ----------
+const fmt = (v, d = 1) => v.toFixed(d);
+const won = v => `${v < 0 ? "-" : ""}${Math.abs(Math.round(v)).toLocaleString("ko-KR")}원`;
+const wonS = v => `${v >= 0 ? "+" : ""}${won(v)}`;
+const pctS = v => `${v >= 0 ? "+" : ""}${fmt(v * 100)}%`;
+const dot = d => d.replace(/-/g, ".");
+const sgnCls = v => v >= 0 ? "pos" : "neg";
+
+// 기초자산 이름 (앱 LEV_U와 같음)
+const U_KO = {
+  BTC: "비트코인", ETH: "이더리움", SOL: "솔라나", XRP: "리플(XRP)", QQQ: "나스닥100(QQQ)", SPY: "S&P500(SPY)", SOXX: "미국 반도체(SOXX)",
+  XLK: "미국 기술주(XLK)", IWM: "러셀2000(IWM)", XBI: "미국 바이오(XBI)", TLT: "미국 장기국채(TLT)", TSLA: "테슬라", NVDA: "엔비디아",
+  COIN: "코인베이스", MSTR: "스트래티지(MSTR)", AAPL: "애플", AMZN: "아마존", GOOGL: "알파벳", "069500": "코스피200", "229200": "코스닥150",
+  "005930": "삼성전자", "000660": "SK하이닉스",
+};
+const KR_NAME = { "122630": "KODEX 레버리지", "123320": "TIGER 레버리지", "252670": "KODEX 200선물인버스2X", "114800": "KODEX 인버스", "233740": "KODEX 코스닥150레버리지", "251340": "KODEX 코스닥150선물인버스" };
+const IDX = new Set(["QQQ", "SPY", "SOXX", "XLK", "IWM", "XBI", "TLT", "069500", "229200"]);
+const COIN = new Set(["BTC", "ETH", "SOL", "XRP"]);
+const US_ORDER = ["TQQQ", "SQQQ", "QLD", "UPRO", "SPXL", "SSO", "SPXU", "SOXL", "SOXS", "TECL", "TNA", "LABU", "TMF", "TSLL", "NVDL", "NVDU", "CONL", "MSTU", "MSTX", "AAPU", "AMZU", "GGLL", "BITX", "BITU", "SBIT", "ETHU", "ETHT", "SOLT", "XXRP"];
+const DEMO = ["TQQQ", "SOXL", "TSLL", "122630", "BITX"];
+
+let HIST = null;
+const setOf = sym => HIST && (HIST.etf && HIST.etf[sym] ? HIST : HIST.kr && HIST.kr.etf && HIST.kr.etf[sym] ? HIST.kr : null);
+const nameOf = (sym, e) => (e && e.name) || KR_NAME[sym] || sym;
+const shortName = n => n.replace(/단일종목/, " ").replace(/\s+/g, " ").trim();
+
+// ---------- 앱 levReport와 같은 계산 (분배금·배당 포함 총수익) ----------
+function idxOf(H, date) {
+  let lo = 0, hi = H.dates.length - 1, ans = -1;
+  while (lo <= hi) { const m = (lo + hi) >> 1; if (H.dates[m] <= date) { ans = m; lo = m + 1; } else hi = m - 1; }
+  return ans;
+}
+function tr(dv, c, H, i0, i1) {
+  let f = 1;
+  if (!dv || !dv.length) return f;
+  for (const [d, D] of dv) {
+    if (d <= H.dates[i0] || d > H.dates[i1]) continue;
+    const j = idxOf(H, d); if (H.dates[j] !== d) continue;
+    let k = j - 1; while (k > 0 && !c[k]) k--;
+    if (c[k] > D && D > 0) f *= c[k] / (c[k] - D);
+  }
+  return f;
+}
+function report(sym, n) {
+  const H = setOf(sym); if (!H) return null;
+  const E = H.etf[sym], e = E.c, U = H.under[E.u], nowS = Date.now() / 1000;
+  let T = e.length - 1; while (T > 0 && (!(e[T] && U[T]) || H.closeTs[T] > nowS)) T--;
+  let i0 = Math.max(0, T - n); while (i0 < T && !(e[i0] && U[i0])) i0++;
+  if (T - i0 < 2) return null;
+  const edv = E.dv, udv = H.udv && H.udv[E.u], pts = [];
+  for (let j = i0; j <= T; j++) if (e[j] && U[j]) {
+    const uj = U[j] / U[i0] * tr(udv, U, H, i0, j) - 1;
+    pts.push({ e: e[j] / e[i0] * tr(edv, e, H, i0, j) - 1, u: uj, x: Math.max(-1, E.L * uj) });
+  }
+  const last = pts[pts.length - 1], exact = Math.max(-1, E.L * last.u);
+  return { sym, L: E.L, uKey: E.u, name: nameOf(sym, E), u: last.u, e: last.e, exact, decay: last.e - exact, d0: H.dates[i0], d1: H.dates[T], pts, short: T - i0 < n * 0.8 };
+}
+
+// ---------- 첫 화면 그래프: 심전도 화면처럼 왼쪽에서 오른쪽으로 그려짐 ----------
+const NS = "http://www.w3.org/2000/svg";
+let demoSym = "TQQQ", sweepRaf = 0;
+function drawScope(r, animate) {
+  const box = $("scope");
+  const W = Math.max(300, box.clientWidth - 8), Ht = W > 640 ? 340 : Math.round(Math.max(210, W * 0.66));
+  const Lm = 52, R = 18, T = 14, B = 28, P = r.pts;
+  const vals = P.flatMap(p => [p.e, p.u, p.x]), lo = Math.min(0, ...vals), hi = Math.max(0, ...vals), pad = (hi - lo) * 0.08 || 0.01, y0 = lo - pad, y1 = hi + pad;
+  const X = i => Lm + i / Math.max(1, P.length - 1) * (W - Lm - R), Y = v => T + (1 - (v - y0) / (y1 - y0)) * (Ht - T - B);
+  const line = f => P.map((p, i) => `${X(i).toFixed(1)},${Y(f(p)).toFixed(1)}`).join(" ");
+  const gap = P.map((p, i) => `${X(i).toFixed(1)},${Y(p.e).toFixed(1)}`).concat(P.map((p, i) => `${X(i).toFixed(1)},${Y(p.x).toFixed(1)}`).reverse()).join(" ");
+  const ticks = [];
+  const step = (hi - lo) > 1.2 ? 0.5 : (hi - lo) > 0.6 ? 0.25 : (hi - lo) > 0.25 ? 0.1 : 0.05;
+  for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) ticks.push(+v.toFixed(4));
+  const lastI = P.length - 1;
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${Ht}" width="${W}" height="${Ht}" role="img" aria-label="${esc(r.name)} 1년 수익률: 실제 ${pctS(r.e)}, 정확히 ${Math.abs(r.L)}배였다면 ${pctS(r.exact)}, ${esc(U_KO[r.uKey] || r.uKey)} ${pctS(r.u)}">
+    <defs>
+      <clipPath id="sweepClip"><rect id="sweepRect" x="0" y="0" width="${animate ? 0 : W}" height="${Ht}"/></clipPath>
+      <linearGradient id="sweepGlow" x1="0" x2="1"><stop offset="0" stop-color="#3CF2D0" stop-opacity="0"/><stop offset="1" stop-color="#3CF2D0" stop-opacity=".22"/></linearGradient>
+    </defs>
+    ${ticks.map(v => `<text x="${Lm - 10}" y="${(Y(v) + 4).toFixed(1)}" text-anchor="end" font-size="11" fill="#5E677A" font-family="IBM Plex Mono, monospace">${v > 0 ? "+" : ""}${Math.round(v * 100)}%</text>`).join("")}
+    <line x1="${Lm}" x2="${W - R}" y1="${Y(0)}" y2="${Y(0)}" stroke="#263042" stroke-width="1.5"/>
+    <g clip-path="url(#sweepClip)">
+      <polygon points="${gap}" fill="rgba(242,184,75,.16)"/>
+      <polyline points="${line(p => p.u)}" fill="none" stroke="#8A93A6" stroke-width="1.6" stroke-dasharray="1.5 4" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+      <polyline points="${line(p => p.x)}" fill="none" stroke="#F2B84B" stroke-width="1.6" stroke-dasharray="6 5" vector-effect="non-scaling-stroke"/>
+      <polyline points="${line(p => p.e)}" fill="none" stroke="#3CF2D0" stroke-width="2.4" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <circle cx="${X(lastI)}" cy="${Y(P[lastI].e)}" r="4.5" fill="#3CF2D0"/>
+      <circle cx="${X(lastI)}" cy="${Y(P[lastI].e)}" r="10" fill="#3CF2D0" opacity=".18"/>
+    </g>
+    <rect id="sweepBand" x="-60" y="${T - 6}" width="60" height="${Ht - T - B + 12}" fill="url(#sweepGlow)" opacity="${animate ? 1 : 0}"/>
+    <text x="${Lm}" y="${Ht - 6}" font-size="11" fill="#5E677A" font-family="IBM Plex Mono, monospace">${dot(r.d0.slice(2))}</text>
+    <text x="${W - R}" y="${Ht - 6}" text-anchor="end" font-size="11" fill="#5E677A" font-family="IBM Plex Mono, monospace">${dot(r.d1.slice(2))}</text>
+  </svg>`;
+  if (!animate) return;
+  cancelAnimationFrame(sweepRaf);
+  const rect = $("sweepRect"), band = $("sweepBand"), dur = animate === "first" ? 1700 : 900, t0 = performance.now();
+  const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  const tick = now => {
+    const t = Math.min(1, (now - t0) / dur), x = (Lm - 4) + ease(t) * (W - Lm - R + 12);
+    rect.setAttribute("width", x.toFixed(1));
+    band.setAttribute("x", (x - 60).toFixed(1));
+    if (t < 1) sweepRaf = requestAnimationFrame(tick);
+    else { rect.setAttribute("width", W); band.setAttribute("opacity", "0"); }
+  };
+  sweepRaf = requestAnimationFrame(tick);
+}
+function renderDemo(animate) {
+  const r = report(demoSym, 252); if (!r) return;
+  const ab = Math.abs(r.L), uName = U_KO[r.uKey] || r.uKey, w = v => won(1e6 * (1 + v));
+  $("demoChips").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.s === demoSym ? "true" : "false"));
+  $("monWhen").textContent = `${dot(r.d0)} → ${dot(r.d1)}`;
+  $("vEtfName").textContent = `${shortName(r.name)} · ${uName} ${r.L > 0 ? ab + "배" : "인버스 " + ab + "배"}`;
+  $("vOneName").textContent = `${uName} 1배였다면`;
+  $("vExactName").textContent = `정확히 ${ab}배였다면`;
+  $("vDecayName").textContent = r.decay < 0 ? "변동성 손실" : "추세 이득";
+  const put = (id, txt, v) => { const el = $(id); el.textContent = txt; el.className = sgnCls(v); };
+  put("vEtf", w(r.e), r.e); put("vOne", w(r.u), r.u); put("vExact", w(r.exact), r.exact); put("vDecay", wonS(1e6 * r.decay), r.decay);
+  $("monNote").textContent = `실제 종가 기준, 보수 포함·환율 제외${r.short ? ". 기록이 1년보다 짧아요" : ""}`;
+  $("monLink").href = `../etf/${encodeURIComponent(r.sym)}/`;
+  $("monLink").textContent = `${shortName(r.name)} 기간별 성적 보기`;
+  drawScope(r, reduce ? false : animate);
+}
+function initDemo() {
+  const list = DEMO.filter(s => setOf(s));
+  if (!list.length) throw new Error("no demo");
+  if (!list.includes(demoSym)) demoSym = list[0];
+  $("demoChips").innerHTML = list.map(s => `<button type="button" class="chip" data-s="${s}" aria-pressed="false">${esc(nameOf(s, setOf(s).etf[s]))}</button>`).join("");
+  $("demoChips").addEventListener("click", ev => {
+    const b = ev.target.closest("button[data-s]"); if (!b || b.dataset.s === demoSym) return;
+    demoSym = b.dataset.s; renderDemo(true);
+  });
+  renderDemo("first");
+  let rw = 0;
+  window.addEventListener("resize", () => { clearTimeout(rw); rw = setTimeout(() => renderDemo(false), 120); });
+}
+
+// ---------- 지원 ETF 목록 ----------
+function renderEtfs() {
+  const rows = [];
+  const add = (H, kr) => Object.entries(H.etf || {}).forEach(([s, e]) => rows.push({ s, e, kr, u: e.u, L: e.L }));
+  add(HIST, false); if (HIST.kr) add(HIST.kr, true);
+  const ord = r => r.kr ? 1000 + (KR_NAME[r.s] ? 0 : 100) : (US_ORDER.indexOf(r.s) + 1 || 900);
+  const grp = u => IDX.has(u) ? "idx" : COIN.has(u) ? "coin" : "stock";
+  const G = [["idx", "지수 ETF"], ["stock", "개별종목"], ["coin", "코인"]];
+  const lv = L => L > 0 ? `${L}배` : `인버스 ${-L}배`;
+  $("etfGroups").innerHTML = G.map(([k, t]) => {
+    const g = rows.filter(r => grp(r.u) === k).sort((a, b) => ord(a) - ord(b));
+    if (!g.length) return "";
+    const us = g.filter(r => !r.kr), kr = g.filter(r => r.kr);
+    const li = r => `<li><a href="../etf/${encodeURIComponent(r.s)}/"><span class="t">${esc(shortName(nameOf(r.s, r.e)))}</span><span class="u">${esc((U_KO[r.u] || r.u).replace(/\(.*\)$/, ""))} ${lv(r.L)}</span></a></li>`;
+    return `<div class="etf-group${g.length > 8 ? " long" : ""}"><h3>${t}<span>${g.length}</span></h3><div class="etf-list">
+      ${us.length ? `${kr.length ? `<p class="etf-sub">미국 상장</p>` : ""}<ul>${us.map(li).join("")}</ul>` : ""}
+      ${kr.length ? `<p class="etf-sub">국내 상장</p><ul>${kr.map(li).join("")}</ul>` : ""}</div>
+      ${g.length > 8 ? `<button type="button" class="btn small etf-more" aria-expanded="false">${t} ${g.length}종 모두 보기</button>` : ""}</div>`;
+  }).join("");
+  $("etfGroups").querySelectorAll(".etf-more").forEach(b => b.addEventListener("click", () => {
+    const g = b.closest(".etf-group"), open = g.classList.toggle("open");
+    b.setAttribute("aria-expanded", open); b.textContent = open ? "접기" : b.textContent.replace("접기", "");
+    if (!open) { b.textContent = `${g.querySelector("h3").firstChild.textContent} ${g.querySelectorAll("li").length}종 모두 보기`; g.scrollIntoView({ block: "start" }); }
+  }));
+  const n = rows.length;
+  $("etfCount2").textContent = n;
+  $("histRange").textContent = `${dot(HIST.dates[0])}부터`;
+  $("lastClose").innerHTML = `미국 ${dot(HIST.asof || HIST.dates[HIST.dates.length - 1])}<br>국내 ${dot((HIST.kr && HIST.kr.asof) || "")}`;
+}
+
+// ---------- 변동성 손실 실험: +x%, −x% 번갈아 20거래일 (앱 '시나리오'와 같은 계산) ----------
+let decayL = 3;
+function renderDecay() {
+  const x = +$("swing").value / 100, L = decayL, n = 20, pts = [{ u: 0, x: 0, e: 0 }];
+  let u = 1, e = 1;
+  for (let d = 0; d < n; d++) {
+    const r = d % 2 === 0 ? x : -x;
+    u *= 1 + r; e *= Math.max(0, 1 + L * r);
+    pts.push({ u: u - 1, x: Math.max(-1, L * (u - 1)), e: e - 1 });
+  }
+  const last = pts[pts.length - 1], decay = last.e - last.x;
+  $("swingOut").textContent = `±${Math.round(x * 100)}%`;
+  $("levSeg").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", +b.dataset.l === L ? "true" : "false"));
+  $("dExactName").textContent = `정확히 ${L}배`;
+  $("dEtfName").textContent = `${L}배 ETF`;
+  const put = (id, txt, v) => { const el = $(id); el.textContent = txt; el.className = sgnCls(v); };
+  put("dU", pctS(last.u), last.u); put("dX", pctS(last.x), last.x); put("dE", pctS(last.e), last.e);
+  put("dD", `${decay >= 0 ? "+" : ""}${fmt(decay * 100)}%p`, decay);
+  $("decayNote").textContent = `20거래일 동안 +${Math.round(x * 100)}%, −${Math.round(x * 100)}%를 번갈아 반복한 경우. 보수 제외.`;
+  const W = Math.max(280, $("decayPlot").clientWidth - 40), Ht = W > 520 ? 270 : Math.round(Math.max(190, W * 0.62)), Lm = 44, R = 10, T = 12, B = 26;
+  const vals = pts.flatMap(p => [p.e, p.u, p.x]), lo = Math.min(-0.05, ...vals), hi = Math.max(0.05, ...vals), pad = (hi - lo) * 0.08;
+  const y0 = lo - pad, y1 = hi + pad;
+  const X = i => Lm + i / n * (W - Lm - R), Y = v => T + (1 - (v - y0) / (y1 - y0)) * (Ht - T - B);
+  const line = f => pts.map((p, i) => `${X(i).toFixed(1)},${Y(f(p)).toFixed(1)}`).join(" ");
+  const gap = pts.map((p, i) => `${X(i).toFixed(1)},${Y(p.e).toFixed(1)}`).concat(pts.map((p, i) => `${X(i).toFixed(1)},${Y(p.x).toFixed(1)}`).reverse()).join(" ");
+  $("decayPlot").innerHTML = `<svg viewBox="0 0 ${W} ${Ht}" role="img" aria-label="20거래일 뒤 기초자산 ${pctS(last.u)}, ${L}배 ETF ${pctS(last.e)}">
+    <text x="${Lm - 8}" y="${Y(hi) + 4}" text-anchor="end" font-size="11" fill="#5E677A" font-family="IBM Plex Mono, monospace">${hi > 0 ? "+" : ""}${Math.round(hi * 100)}%</text>
+    <text x="${Lm - 8}" y="${Y(0) + 4}" text-anchor="end" font-size="11" fill="#5E677A" font-family="IBM Plex Mono, monospace">0%</text>
+    <text x="${Lm - 8}" y="${Y(lo) + 4}" text-anchor="end" font-size="11" fill="#5E677A" font-family="IBM Plex Mono, monospace">${Math.round(lo * 100)}%</text>
+    <line x1="${Lm}" x2="${W - R}" y1="${Y(0)}" y2="${Y(0)}" stroke="#263042" stroke-width="1.5"/>
+    <polygon points="${gap}" fill="rgba(242,184,75,.16)"/>
+    <polyline points="${line(p => p.u)}" fill="none" stroke="#8A93A6" stroke-width="1.6" stroke-dasharray="1.5 4" stroke-linecap="round"/>
+    <polyline points="${line(p => p.x)}" fill="none" stroke="#F2B84B" stroke-width="1.6" stroke-dasharray="6 5"/>
+    <polyline points="${line(p => p.e)}" fill="none" stroke="#3CF2D0" stroke-width="2.2" stroke-linejoin="round"/>
+    <text x="${Lm}" y="${Ht - 6}" font-size="11" fill="#5E677A">1일</text>
+    <text x="${W - R}" y="${Ht - 6}" text-anchor="end" font-size="11" fill="#5E677A">20일</text>
+  </svg>`;
+}
+$("swing").addEventListener("input", renderDecay);
+let dw = 0; window.addEventListener("resize", () => { clearTimeout(dw); dw = setTimeout(renderDecay, 120); });
+$("levSeg").addEventListener("click", ev => { const b = ev.target.closest("button[data-l]"); if (!b) return; decayL = +b.dataset.l; renderDecay(); });
+renderDecay();
+
+// ---------- 검진표 ----------
+const ITEMS = [
+  ["lev", "lev-pnl", "레버리지 손익", "1배 대비 손익, 변동성 손실, 환차손", "매수일, 단가 (토스 캡처 가능)", "#lev"],
+  ["lev", "lev-report", "기간별 성적", "1주~1년 실제 수익률과 정확히 N배 비교", "", "#lev"],
+  ["lev", "lev-sim", "보유 기간별 성적", "지난 2년 모든 매수일의 결과 분포", "", "#lev"],
+  ["lev", "lev-weather", "변동성 예보", "지원 ETF 전체의 1달 뒤 예상 손실", "", "#lev"],
+  ["lev", "lev-rec", "원금 회복", "원금까지 필요한 기초자산 상승률", "지금 손실률", "#lev"],
+  ["lev", "alert", "규칙 알림", "익절가·손절가에 닿으면 휴대폰 알림", "가격, 로그인", "#lev"],
+  ["pf", "etf-check", "ETF 검진", "구성종목 쏠림, ETF 간 중복률, 100점 환산", "보유 ETF, 금액", "#etf"],
+  ["pf", "habits", "매매 습관", "처분효과, 손익비, 물타기, 매매 빈도", "거래내역 또는 캡처", "#trades"],
+  ["pf", "goal", "목표", "필요한 연 수익률과 진행률", "목표 금액, 기간", "#goal"],
+];
+const CAP = { alert: "예시 화면" };
+const src = k => `img/${k}.webp?v=1`;
+function renderItems() {
+  const li = ([g, k, nm, what, need, hash], i) => `<li class="item">
+    <button type="button" data-i="${i}" aria-expanded="${i === 0}" aria-controls="shot-${k}">
+      <span class="nm">${nm}</span><span class="what">${what}</span><span class="need${need ? "" : " none"}">${need || "입력 없이 바로"}</span>
+    </button>
+    <div class="shot" id="shot-${k}">
+      <div class="phone"><div class="screen"><img loading="lazy" src="${src(k)}" alt="포트핏 ${nm} 화면" width="390" height="800"></div></div>
+      ${CAP[k] ? `<p class="phone-cap" style="color:var(--paper-muted)">${CAP[k]}</p>` : ""}
+      <a class="btn small" style="color:var(--paper-ink);border-color:var(--paper-line)" href="../${hash}">앱에서 열기</a>
+    </div></li>`;
+  $("itemsLev").innerHTML = ITEMS.map((it, i) => it[0] === "lev" ? li(it, i) : "").join("");
+  $("itemsPf").innerHTML = ITEMS.map((it, i) => it[0] === "pf" ? li(it, i) : "").join("");
+  const pick = i => {
+    document.querySelectorAll(".item > button").forEach(b => b.setAttribute("aria-expanded", +b.dataset.i === i ? "true" : "false"));
+    const [, k, nm, , , hash] = ITEMS[i], img = $("phoneImg");
+    if (img.dataset.k !== k) {
+      img.style.opacity = 0;
+      const next = new Image(); next.src = src(k);
+      const swap = () => { img.src = src(k); img.alt = `포트핏 ${nm} 화면`; img.dataset.k = k; img.style.opacity = 1; };
+      next.decode ? next.decode().then(swap, swap) : (next.onload = swap);
+    }
+    $("phoneCap").textContent = CAP[k] || nm;
+    $("phoneGo").href = `../${hash}`;
+  };
+  document.querySelectorAll(".item > button").forEach(b => b.addEventListener("click", () => {
+    const i = +b.dataset.i, open = b.getAttribute("aria-expanded") === "true", narrow = window.matchMedia("(max-width: 960px)").matches;
+    if (open && narrow) { b.setAttribute("aria-expanded", "false"); return; }
+    pick(i);
+    if (narrow) b.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
+  }));
+  $("phoneImg").dataset.k = "lev-pnl"; $("phoneImg").alt = "포트핏 레버리지 손익 화면"; $("phoneCap").textContent = "레버리지 손익";
+}
+renderItems();
+
+// ---------- 머리글 선 ----------
+const top = $("top");
+const onScroll = () => top.classList.toggle("scrolled", window.scrollY > 8);
+window.addEventListener("scroll", onScroll, { passive: true }); onScroll();
+
+// ---------- 시세 기록 불러오기 (앱과 같은 파일) ----------
+fetch("../lev_hist.json", { cache: "no-cache" }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(H => {
+  HIST = H;
+  initDemo();
+  renderEtfs();
+}).catch(() => {
+  $("scope").innerHTML = `<p class="msg">시세 기록을 불러오지 못했어요. 포트핏 앱에서 바로 확인할 수 있어요.</p>`;
+  $("etfGroups").innerHTML = `<p class="decay-note">목록을 불러오지 못했어요.</p>`;
+});
+})();
+</script>
+</body>
+</html>
