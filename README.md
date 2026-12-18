@@ -52,7 +52,7 @@ GitHub Actions (매일 18:10)
   ├─ prices.py       국내 종목 종가 → prices.json
   ├─ us_holdings.py  국내 상장 미국 ETF 구성종목 비중 계산 → holdings.json
   ├─ lev_hist.py     레버리지 ETF·기초자산·환율 시세 기록 → lev_hist.json
-  └─ make_pages.py   ETF별 공유 페이지 → etf/, sitemap.xml
+  └─ make_pages.py   ETF별 공유 페이지 → etf/, etf/names.json, sitemap.xml
 
 브라우저 (index.html)  ── JSON 파일을 읽어 계산
   └─ Supabase Edge Functions
@@ -60,6 +60,8 @@ GitHub Actions (매일 18:10)
        ├─ alerts        규칙 알림 확인(2분 간격)·웹 푸시 발송
        ├─ read-screens  증권사 캡처 인식
        └─ delete-account 회원 탈퇴
+
+stats/ (운영자용)  ── 방문 기록(events 표)을 portfit_stats() 함수로 모아 보기
 ```
 
 ## 실행 방법
@@ -83,6 +85,13 @@ python us_holdings.py --dry
 ```
 
 서버 기능(로그인·알림·캡처 인식)은 `supabase/` 폴더의 SQL을 Supabase SQL Editor에서 실행하고, `supabase/functions/`의 함수를 배포한 뒤 사용할 수 있습니다.
+
+## 방문자 통계
+
+- 모든 페이지(앱, 소개, ETF 페이지, 약관)가 열릴 때 한 번 `events` 표에 `pv` 행을 남깁니다. 기기마다 만든 무작위 번호, 연 페이지, 들어온 경로(사이트·앱 이름), 기기 종류만 담고, '추적 안 함' 설정·검색 로봇·운영자 기기는 기록하지 않습니다. ETF 페이지는 곧바로 앱으로 넘어가므로 앱이 열릴 때 같이 보냅니다.
+- `stats/` 화면에서 방문자, 페이지뷰, 유입 경로, 많이 본 페이지, 기기, 시간대, 많이 쓴 기능, 관심 ETF를 한국 시간 기준으로 봅니다. 읽기는 열쇠(주소 끝 `#k=…`)가 맞을 때만 되고, 서버에는 열쇠의 SHA-256 지문만 저장됩니다.
+- 처음 한 번 `stats/` 화면의 '통계 켜기' 안내대로 `supabase/setup_stats.sql`을 SQL Editor에서 실행합니다.
+- 없애려면 SQL Editor에서 `drop function public.portfit_stats(text, int, text), public.portfit_stats_me(text, text, boolean), public.portfit_stats_ok(text); drop table public.stats_keys, public.stats_exclude;`
 
 ## 계산 방법
 
