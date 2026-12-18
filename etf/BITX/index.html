@@ -1,18 +1,54 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BITX 레버리지 성적표 · 최근 1달 추세 이득 +8.4%p - 포트핏</title>
-<meta name="description" content="11/16 이후 비트코인 -32.7%, BITX -57.0%. 정확히 2배였다면 -65.4%. 내 매수가로 레버리지 효과·변동성 손실·환차손익을 계산해 보세요.">
+<title>BITX 레버리지 성적표 · 최근 1달 추세 이득 +5.0%p - 포트핏</title>
+<meta name="description" content="11/17 이후 비트코인 -27.9%, BITX -50.8%. 정확히 2배였다면 -55.9%. 내 매수가로 레버리지 효과·변동성 손실·환차손익을 계산해 보세요.">
 <link rel="canonical" href="https://qkrwnsghd.github.io/portfit/etf/BITX/">
 <meta property="og:type" content="website"><meta property="og:site_name" content="포트핏 · 레버리지 손익 계산기">
-<meta property="og:title" content="BITX 레버리지 성적표 · 최근 1달 추세 이득 +8.4%p"><meta property="og:description" content="11/16 이후 비트코인 -32.7%, BITX -57.0%. 정확히 2배였다면 -65.4%. 내 매수가로 레버리지 효과·변동성 손실·환차손익을 계산해 보세요.">
+<meta property="og:title" content="BITX 레버리지 성적표 · 최근 1달 추세 이득 +5.0%p"><meta property="og:description" content="11/17 이후 비트코인 -27.9%, BITX -50.8%. 정확히 2배였다면 -55.9%. 내 매수가로 레버리지 효과·변동성 손실·환차손익을 계산해 보세요.">
 <meta property="og:url" content="https://qkrwnsghd.github.io/portfit/etf/BITX/"><meta property="og:image" content="https://qkrwnsghd.github.io/portfit/og.png">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#07090D">
 <style>body{margin:0;background:#07090D;color:#E6EAF2;font:16px/1.6 system-ui,sans-serif;padding:32px 20px}a{color:#3CF2D0}main{max-width:560px;margin:auto}</style>
+<!-- pv:start 방문 통계 (stats/ 화면에서 봄). 익명 번호·연 페이지·들어온 경로·기기 종류만 기록. 같은 코드: index.html, about/index.html, privacy.html, terms.html, make_pages.py -->
+<script>
+(function () {
+  try {
+    var w = window, n = navigator, L = localStorage, S = sessionStorage, ua = n.userAgent || "", loc = location;
+    if (!/\.github\.io$/.test(loc.hostname)) return;                                   // 미리보기·내 컴퓨터에서는 기록 안 함
+    if (n.doNotTrack === "1" || w.doNotTrack === "1" || L.getItem("portfit-notrack-v1") === "1") return;   // 추적 안 함 · 운영자 기기
+    if (n.webdriver || /bot|crawl|spider|slurp|headless|lighthouse|scrap|preview|facebookexternalhit/i.test(ua)) return;
+    var K = "portfit-anon-v1", a = L.getItem(K), fresh = !a;
+    if (!a) { a = w.crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2); L.setItem(K, a); }
+    var path = function (s) { return s.replace(/^\/portfit/, "").replace(/index\.html$/, "") || "/"; };
+    var p = path(loc.pathname), q = new URLSearchParams(loc.search), m = { p: p }, ref = document.referrer;
+    if (ref) { try { var R = new URL(ref); m.r = R.hostname === loc.hostname ? "@" + path(R.pathname) : R.hostname.replace(/^www\./, ""); } catch (e) {} }
+    var ia = /KAKAOTALK/i.test(ua) ? "kakao" : /NAVER\(inapp|NAVER\//.test(ua) ? "naver" : /Instagram/.test(ua) ? "instagram" : /FBAN|FBAV|FB_IAB/.test(ua) ? "facebook"
+      : /Barcelona|Threads/.test(ua) ? "threads" : /\bLine\//.test(ua) ? "line" : /DaumApps/.test(ua) ? "daum" : /BAND\//.test(ua) ? "band" : /everytime/i.test(ua) ? "everytime" : /Twitter/.test(ua) ? "x" : "";
+    if (ia) m.ia = ia;
+    var u = q.get("utm_source") || q.get("from"); if (u) m.u = u.slice(0, 40);
+    var ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && n.maxTouchPoints > 1);
+    m.os = ios ? "ios" : /Android/.test(ua) ? "android" : /Windows/.test(ua) ? "win" : /Macintosh/.test(ua) ? "mac" : /CrOS/.test(ua) ? "chromeos" : /Linux/.test(ua) ? "linux" : "other";
+    m.b = ia ? "inapp" : /SamsungBrowser/.test(ua) ? "samsung" : /Whale/.test(ua) ? "whale" : /Edg[A\/]|EdgiOS/.test(ua) ? "edge" : /Firefox|FxiOS/.test(ua) ? "firefox" : /CriOS|Chrome/.test(ua) ? "chrome" : /Safari/.test(ua) ? "safari" : "other";
+    m.m = ios || /Mobi|Android/.test(ua) ? 1 : 0;
+    m.sa = (w.matchMedia && matchMedia("(display-mode: standalone)").matches) || n.standalone === true ? 1 : 0;
+    if (fresh) m.n = 1;
+    if (p === "/") { var t = loc.hash.slice(1), e = q.get("etf"); if (/^(home|etf|trades|lev|goal)$/.test(t)) m.t = t; if (e) m.e = e.slice(0, 12).toUpperCase(); }
+    var rows = []; try { rows = JSON.parse(S.getItem("portfit-pv-q") || "[]"); } catch (e) {}
+    rows.push({ anon_id: a, event: "pv", meta: m });
+    if (/^\/etf\//.test(p)) { S.setItem("portfit-pv-q", JSON.stringify(rows.slice(-5))); return; }   // ETF 페이지는 곧 앱으로 넘어가니 앱에서 같이 보냄
+    S.removeItem("portfit-pv-q");
+    fetch("https://qrtzhjleopsimxcekbgo.supabase.co/rest/v1/events", {
+      method: "POST", body: JSON.stringify(rows),
+      headers: { apikey: "sb_publishable_LwX5Sxi2L32sFcFPHZ4nUg_RNnqtENW", "Content-Type": "application/json", Prefer: "return=minimal" }
+    }).catch(function () {});
+  } catch (e) {}
+})();
+</script>
+<!-- pv:end -->
 <script>location.replace("https://qkrwnsghd.github.io/portfit/?etf=BITX#lev");</script>
 </head><body><main>
 <h1>BITX <small>비트코인 2배</small></h1>
-<p>11/16 이후 비트코인 -32.7%, BITX -57.0%. 정확히 2배였다면 -65.4%. 내 매수가로 레버리지 효과·변동성 손실·환차손익을 계산해 보세요.</p>
+<p>11/17 이후 비트코인 -27.9%, BITX -50.8%. 정확히 2배였다면 -55.9%. 내 매수가로 레버리지 효과·변동성 손실·환차손익을 계산해 보세요.</p>
 <p><a href="https://qkrwnsghd.github.io/portfit/?etf=BITX#lev">포트핏에서 BITX 성적표 보기 →</a></p>
-<p style="color:#8A93A6;font-size:13px">기간 2026-11-16 ~ 2026-12-16 · 보수·추종오차 포함, 환율 제외 · 계산만 보여주며 매수·매도 권유가 아니에요.</p>
+<p style="color:#8A93A6;font-size:13px">기간 2026-11-17 ~ 2026-12-17 · 보수·추종오차 포함, 환율 제외 · 계산만 보여주며 매수·매도 권유가 아니에요.</p>
 </main></body></html>

@@ -290,6 +290,42 @@ footer a:hover { text-decoration: underline; }
   .phone .screen img { transition: none; }
 }
 </style>
+<!-- pv:start 방문 통계 (stats/ 화면에서 봄). 익명 번호·연 페이지·들어온 경로·기기 종류만 기록. 같은 코드: index.html, about/index.html, privacy.html, terms.html, make_pages.py -->
+<script>
+(function () {
+  try {
+    var w = window, n = navigator, L = localStorage, S = sessionStorage, ua = n.userAgent || "", loc = location;
+    if (!/\.github\.io$/.test(loc.hostname)) return;                                   // 미리보기·내 컴퓨터에서는 기록 안 함
+    if (n.doNotTrack === "1" || w.doNotTrack === "1" || L.getItem("portfit-notrack-v1") === "1") return;   // 추적 안 함 · 운영자 기기
+    if (n.webdriver || /bot|crawl|spider|slurp|headless|lighthouse|scrap|preview|facebookexternalhit/i.test(ua)) return;
+    var K = "portfit-anon-v1", a = L.getItem(K), fresh = !a;
+    if (!a) { a = w.crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2); L.setItem(K, a); }
+    var path = function (s) { return s.replace(/^\/portfit/, "").replace(/index\.html$/, "") || "/"; };
+    var p = path(loc.pathname), q = new URLSearchParams(loc.search), m = { p: p }, ref = document.referrer;
+    if (ref) { try { var R = new URL(ref); m.r = R.hostname === loc.hostname ? "@" + path(R.pathname) : R.hostname.replace(/^www\./, ""); } catch (e) {} }
+    var ia = /KAKAOTALK/i.test(ua) ? "kakao" : /NAVER\(inapp|NAVER\//.test(ua) ? "naver" : /Instagram/.test(ua) ? "instagram" : /FBAN|FBAV|FB_IAB/.test(ua) ? "facebook"
+      : /Barcelona|Threads/.test(ua) ? "threads" : /\bLine\//.test(ua) ? "line" : /DaumApps/.test(ua) ? "daum" : /BAND\//.test(ua) ? "band" : /everytime/i.test(ua) ? "everytime" : /Twitter/.test(ua) ? "x" : "";
+    if (ia) m.ia = ia;
+    var u = q.get("utm_source") || q.get("from"); if (u) m.u = u.slice(0, 40);
+    var ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && n.maxTouchPoints > 1);
+    m.os = ios ? "ios" : /Android/.test(ua) ? "android" : /Windows/.test(ua) ? "win" : /Macintosh/.test(ua) ? "mac" : /CrOS/.test(ua) ? "chromeos" : /Linux/.test(ua) ? "linux" : "other";
+    m.b = ia ? "inapp" : /SamsungBrowser/.test(ua) ? "samsung" : /Whale/.test(ua) ? "whale" : /Edg[A\/]|EdgiOS/.test(ua) ? "edge" : /Firefox|FxiOS/.test(ua) ? "firefox" : /CriOS|Chrome/.test(ua) ? "chrome" : /Safari/.test(ua) ? "safari" : "other";
+    m.m = ios || /Mobi|Android/.test(ua) ? 1 : 0;
+    m.sa = (w.matchMedia && matchMedia("(display-mode: standalone)").matches) || n.standalone === true ? 1 : 0;
+    if (fresh) m.n = 1;
+    if (p === "/") { var t = loc.hash.slice(1), e = q.get("etf"); if (/^(home|etf|trades|lev|goal)$/.test(t)) m.t = t; if (e) m.e = e.slice(0, 12).toUpperCase(); }
+    var rows = []; try { rows = JSON.parse(S.getItem("portfit-pv-q") || "[]"); } catch (e) {}
+    rows.push({ anon_id: a, event: "pv", meta: m });
+    if (/^\/etf\//.test(p)) { S.setItem("portfit-pv-q", JSON.stringify(rows.slice(-5))); return; }   // ETF 페이지는 곧 앱으로 넘어가니 앱에서 같이 보냄
+    S.removeItem("portfit-pv-q");
+    fetch("https://qrtzhjleopsimxcekbgo.supabase.co/rest/v1/events", {
+      method: "POST", body: JSON.stringify(rows),
+      headers: { apikey: "sb_publishable_LwX5Sxi2L32sFcFPHZ4nUg_RNnqtENW", "Content-Type": "application/json", Prefer: "return=minimal" }
+    }).catch(function () {});
+  } catch (e) {}
+})();
+</script>
+<!-- pv:end -->
 </head>
 <body>
 
