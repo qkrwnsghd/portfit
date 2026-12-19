@@ -470,6 +470,21 @@ textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; 
 .lev-kpis .kpi span { font-size: 11.5px; }
 @media (max-width: 520px) { .lev-kpis .kpi { padding: 9px 9px; } .lev-kpis .lev-big { font-size: 15.5px !important; } .lev-kpis .kpi small { font-size: 10.5px; } }
 .lev-be { margin: 0 0 6px; font-size: 13.5px; background: var(--soft); border-radius: 10px; padding: 8px 10px; }
+.lev-tl { background: var(--soft); border-radius: 14px; padding: 10px 12px; margin: 10px 0; }
+.lev-tl > summary { cursor: pointer; font-weight: 700; font-size: 14px; line-height: 1.45; }
+.lev-tl .g-chart { margin-top: 4px; }
+.tl-top { list-style: none; counter-reset: tl; padding: 0; margin: 8px 0 6px; display: grid; gap: 6px; }
+.tl-top li { counter-increment: tl; display: grid; grid-template-columns: 22px auto 1fr; align-items: baseline; gap: 2px 8px; font-size: 13.5px; }
+.tl-top li::before { content: counter(tl); grid-row: span 2; width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--down); color: var(--down); font-size: 11px; font-weight: 700; display: grid; place-items: center; align-self: center; }
+.tl-top li small { grid-column: 2 / -1; color: var(--muted); font-size: 12px; }
+.tl-h { font-size: 13px; margin: 10px 0 6px; }
+.tl-months { display: grid; gap: 5px; }
+.tl-months > div { display: grid; grid-template-columns: 34px 1fr 64px; align-items: center; gap: 8px; font-size: 12.5px; }
+.tl-months span { color: var(--muted); }
+.tl-months i { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; display: block; }
+.tl-months i b { display: block; height: 100%; border-radius: 4px; }
+.tl-months i b.down { background: var(--down); } .tl-months i b.up { background: var(--up); }
+.tl-months em { font-style: normal; text-align: right; }
 .lev-more { margin-top: 6px; }
 .lev-more > summary { cursor: pointer; font-weight: 700; font-size: 13.5px; color: var(--accent); padding: 6px 0; }
 .lev-adv { margin: 0 0 10px; } .lev-adv summary { cursor: pointer; font-size: 12.5px; color: var(--muted); margin-bottom: 6px; }
@@ -3963,6 +3978,7 @@ function levCardHTML(g) {
     </dl>
     ${levSample ? "" : `<div class="lev-brag"><p>${josa(uName, "이가")} <b class="${g.ru >= 0 ? "pos" : "neg"}">${pctS(g.ru)}</b> 움직이는 동안 내 ${josa(g.name, "은는")} <b class="${g.re >= 0 ? "pos" : "neg"}">${pctS(g.re)}</b>${g.decay < -1 ? `, 그중 변동성 손실만 <b class="neg">${won(-g.decay)}</b>` : ""}이에요.</p><button type="button" class="primary" data-share="${g.sym}">${ICON.share}<span>이 결과 이미지로 공유하기</span></button></div>`}
     ${levChart(g)}
+    ${levTimelineHTML(g)}
     ${levNewsHTML(g)}
     ${g.ok.some(r => r.warn) ? `<p class="note">매수가가 그날 시세와 30% 넘게 달라요. 날짜·단가·통화(원/달러)를 확인해 주세요.</p>` : ""}
     <details class="lev-more" data-sym="${g.sym}"><summary>자세히 · 왜 이만큼일까, 환율, 앞으로의 변동성 손실</summary>
@@ -3987,6 +4003,80 @@ function levCardHTML(g) {
     ${LEV_U[g.m.u].proxy ? `<p class="fine">${uName} 가격은 같은 지수를 1배로 따라가는 ${LEV_U[g.m.u].proxy}의 가격으로 보여주고 계산해요. ${now.src && /20분/.test(now.src.e.how) ? " 국내 시세는 약 20분 늦게 들어와요." : ""}</p>` : ""}
     </details>
   </section>`;
+}
+// ----- 변동성 손실 타임라인: 매수일부터 날마다 "그날까지의 변동성 손실"을 다시 계산 -----
+//   그날 변동성 손실 = 매수금액×ETF 수익률 + 그날까지 받은 분배금 − 매수금액×max(−1, 배율×기초자산 총수익률)
+//   여러 번 샀으면 날짜별로 더함. 하루 변화가 가장 컸던 날을 골라 그날 기초자산이 얼마나 움직였는지 같이 보여 줌
+function levTimeline(g) {
+  const H = levH(g.sym); if (!H || !g.ok.length) return null;
+  const m = g.m, e = H.etf[g.sym], U = H.under[m.u], udv = H.udv && H.udv[m.u], T = g.now.T;
+  const byDay = new Map(), inc = new Map();
+  g.ok.forEach(r => {
+    const i = H.dates.indexOf(r.d0); if (i < 0) return;
+    let prev = null;
+    for (let j = i; j <= T; j++) {
+      if (!(e.c[j] && U[j])) continue;
+      const ru = U[j] / r.Ub * levTR(udv, U, H, i, j) - 1, re = e.c[j] / r.pUsd - 1;
+      const v = r.cost * re + r.qty * levDivSum(e.dv, H, i, j) * r.FX0 - r.cost * Math.max(-1, m.L * ru);
+      const d = H.dates[j];
+      byDay.set(d, (byDay.get(d) || 0) + v);
+      if (prev != null) inc.set(j, (inc.get(j) || 0) + (v - prev));
+      prev = v;
+    }
+  });
+  const days = [...byDay.keys()].sort();
+  if (days.length < 3) return null;
+  const pts = days.map(d => ({ d, v: byDay.get(d) }));
+  const loss = g.decay < 0, mv = j => { let k = j - 1; while (k > 0 && !(U[k] && e.c[k])) k--; return { u: U[j] / U[k] - 1, e: e.c[j] / e.c[k] - 1 }; };
+  const top = [...inc.entries()].filter(([, v]) => loss ? v < 0 : v > 0).sort((a, b) => loss ? a[1] - b[1] : b[1] - a[1]).slice(0, 3)
+    .map(([j, v]) => ({ d: H.dates[j], v, ...mv(j) }));
+  // 달마다 얼마나 쌓였나
+  const months = []; let last = 0;
+  days.forEach((d, k) => { const ym = d.slice(0, 7), v = byDay.get(d); if (!months.length || months[months.length - 1].ym !== ym) months.push({ ym, v: 0 }); months[months.length - 1].v += v - (k ? byDay.get(days[k - 1]) : 0); last = v; });
+  return { pts, top, months, now: g.decay, last };
+}
+function levTimelineHTML(g) {
+  const t = levTimeline(g); if (!t) return "";
+  const uName = LEV_U[g.m.u].ko, loss = g.decay < 0, P = t.pts.concat([{ d: "지금", v: g.decay }]);
+  const boxW = document.getElementById("levResults").clientWidth || 640;
+  const Wd = Math.round(Math.max(300, Math.min(680, boxW - 44))), Ht = 190, Lm = 58, R = 10, T = 14, B = 24;
+  const vals = P.map(p => p.v), lo = Math.min(0, ...vals), hi = Math.max(0, ...vals), pad = (hi - lo) * 0.1 || 1;
+  const y0 = lo - pad * 1.6, y1 = hi + pad * 2.2, idx = new Map(P.map((p, i) => [p.d, i]));
+  const X = i => Lm + i / (P.length - 1) * (Wd - Lm - R), Y = v => T + (1 - (v - y0) / (y1 - y0)) * (Ht - T - B);
+  const line = P.map((p, i) => `${X(i).toFixed(1)},${Y(p.v).toFixed(1)}`).join(" ");
+  const man = v => { const a = Math.abs(v); return (v < 0 ? "-" : "") + (a >= 1e8 ? fmt(a / 1e8, 1) + "억" : a >= 1e4 ? Math.round(a / 1e4).toLocaleString("ko-KR") + "만" : Math.round(a).toLocaleString("ko-KR")); };
+  const col = loss ? "var(--down)" : "var(--up)";
+  // 번호 표시: 가까이 붙어 있으면 위·아래로 비켜서 겹치지 않게
+  const mk = t.top.map((x, k) => { const i = idx.get(x.d); return i == null ? null : { k, cx: X(i), py: Y(P[i].v) }; }).filter(Boolean).sort((a, b) => a.cx - b.cx);
+  mk.forEach((m, n) => { const near = n && m.cx - mk[n - 1].cx < 20; m.cy = near && mk[n - 1].cy <= mk[n - 1].py ? m.py + 16 : m.py - 14; });
+  const marks = mk.map(m => `<line x1="${m.cx.toFixed(1)}" x2="${m.cx.toFixed(1)}" y1="${m.py.toFixed(1)}" y2="${m.cy.toFixed(1)}" stroke="${col}" stroke-width="1"/><circle cx="${m.cx.toFixed(1)}" cy="${m.py.toFixed(1)}" r="2.5" fill="${col}"/><circle cx="${m.cx.toFixed(1)}" cy="${m.cy.toFixed(1)}" r="8" fill="var(--surface)" stroke="${col}" stroke-width="1.5"/><text x="${m.cx.toFixed(1)}" y="${(m.cy + 3.6).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="700" fill="${col}">${m.k + 1}</text>`).join("");
+  const svg = `<svg class="g-chart" viewBox="0 0 ${Wd} ${Ht}" role="img" aria-label="매수일부터 지금까지 쌓인 변동성 손익">
+    <line x1="${Lm}" x2="${Wd - R}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--line)" stroke-width="1.5"/>
+    <text x="${Lm - 6}" y="${Y(0) + 4}" text-anchor="end" font-size="11" fill="var(--muted)">0원</text>
+    <text x="${Lm - 6}" y="${Y(loss ? lo : hi) + 4}" text-anchor="end" font-size="11" fill="var(--muted)">${man(loss ? lo : hi)}</text>
+    <polygon points="${X(0).toFixed(1)},${Y(0).toFixed(1)} ${line} ${X(P.length - 1).toFixed(1)},${Y(0).toFixed(1)}" fill="${col}" opacity=".14"/>
+    <polyline points="${line}" fill="none" stroke="${col}" stroke-width="2"/>
+    ${marks}
+    <text x="${Lm}" y="${Ht - 7}" font-size="11" fill="var(--muted)">${P[0].d.slice(2).replace(/-/g, ".")}</text>
+    <text x="${Wd - R}" y="${Ht - 7}" text-anchor="end" font-size="11" fill="var(--muted)">지금</text></svg>`;
+  const dd = d => d.slice(2).replace(/-/g, ".");
+  const list = t.top.length ? `<ol class="tl-top">${t.top.map(x => `<li><b>${dd(x.d)}</b> <span class="num ${x.v < 0 ? "neg" : "pos"}">${wonS(x.v)}</span><small>그날 ${uName} <span class="${x.u >= 0 ? "pos" : "neg"}">${pctS(x.u)}</span> · ${g.name} <span class="${x.e >= 0 ? "pos" : "neg"}">${pctS(x.e)}</span></small></li>`).join("")}</ol>` : "";
+  const mo = t.months.slice(-12), mmax = Math.max(1, ...mo.map(x => Math.abs(x.v)));
+  const bars = mo.length > 1 ? `<div class="tl-months" role="list" aria-label="최근 달별 변동성 손익">${mo.map(x => `<div role="listitem"><span>${+x.ym.slice(5)}월</span><i><b class="${x.v < 0 ? "down" : "up"}" style="width:${(Math.abs(x.v) / mmax * 100).toFixed(1)}%"></b></i><em class="num ${x.v < 0 ? "neg" : "pos"}">${man(x.v)}</em></div>`).join("")}</div>` : "";
+  const total = t.top.reduce((a, x) => a + x.v, 0), share = g.decay ? total / g.decay : 0;
+  const head = loss ? `변동성 손실 <b class="neg">${won(-g.decay)}</b>, 언제 쌓였을까?` : `추세 이득 <b class="pos">${won(g.decay)}</b>, 언제 생겼을까?`;
+  const peak = t.pts.reduce((a, p) => p.v > a.v ? p : a, t.pts[0]);
+  const lead = !t.top.length ? "" : loss
+    ? (peak.v > Math.max(10000, -g.decay * 0.2)
+      ? `${dd(peak.d)}까지는 ${josa(uName, "이가")} 한 방향으로 움직여 오히려 추세 이득이 <b class="pos">${won(peak.v)}</b>까지 났어요. 그런데 크게 출렁인 날들(번호)에 그 이득이 사라지고 손실로 바뀌어, 지금은 <b class="neg">${won(-g.decay)}</b>이에요. 가장 크게 움직인 ${t.top.length}일에만 ${won(-total)}이 줄었어요.`
+      : `가장 크게 쌓인 ${t.top.length}일 동안에만 <b class="neg">${won(-total)}</b>${share > 0.05 && share <= 1 ? `(전체의 ${Math.round(share * 100)}%)` : ""}이 생겼어요. ${josa(uName, "이가")} 크게 출렁인 날이에요.`)
+      + ` 레버리지 ETF는 크게 떨어진 뒤 다시 올라도 잃은 걸 다 되찾지 못해서, 이런 날이 쌓일수록 변동성 손실이 커져요.`
+    : `${josa(uName, "이가")} 한 방향으로 움직인 날 이득이 쌓였어요. 오르내림이 반복되면 이 이득은 줄어들 수 있어요.`;
+  return `<details class="lev-tl" data-sym="${g.sym}"><summary>📅 ${head}</summary>
+    <p class="fine" style="margin:6px 0 4px">매수일부터 날마다 ‘그날까지의 ${loss ? "변동성 손실" : "추세 이득"}’을 다시 계산한 그래프예요. 번호는 하루에 가장 많이 ${loss ? "쌓인" : "생긴"} 날이에요.</p>
+    ${svg}${list}<p class="fine">${lead}</p>
+    ${bars ? `<h4 class="tl-h">달별로 보면</h4>${bars}` : ""}
+    <p class="fine" style="margin-top:6px">종가 기준이라 오늘 장중 움직임은 ‘지금’에만 들어가요. 분배금은 받은 날 더해서 분배금 때문에 손실처럼 보이지 않게 했어요.</p></details>`;
 }
 // 넣은 ETF를 종목별로 묶어서 계산 (레버리지 탭·홈·공유 이미지가 같이 씀)
 function levCompute(pos) {
@@ -4402,6 +4492,7 @@ function renderLevResults() {
       <div class="kpi"><span>환율</span><b class="${sum("fx") >= 0 ? "pos" : "neg"}">${wonS(sum("fx"))}</b></div></div></section>` : "";
   const openSet = new Set([...box.querySelectorAll("details.lev-lots[open]")].map(d => d.dataset.sym));
   const moreSet = new Set([...box.querySelectorAll("details.lev-more[open]")].map(d => d.dataset.sym));
+  const tlSet = new Set([...box.querySelectorAll("details.lev-tl[open]")].map(d => d.dataset.sym));
   const newsSet = new Set([...box.querySelectorAll("details.ln-more[open]")].map(d => d.dataset.sym));
   const srcOpen = !!box.querySelector("#levSrc[open]");
   const kst = t => new Date(t * 1000).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
@@ -4420,6 +4511,7 @@ function renderLevResults() {
     매수 순간의 기초자산 가격은 매수일 종가와 매수가 차이로 거꾸로 추정했어요. 토스증권이 실제로 쓴 환율과 수수료·세금은 반영하지 않아서 앱 숫자와 조금 다를 수 있어요. 계산만 보여드리고, 사고팔라는 권유가 아니에요.</p>`;
   box.querySelectorAll("details.lev-lots").forEach(d => { if (openSet.has(d.dataset.sym)) d.open = true; });
   box.querySelectorAll("details.lev-more").forEach(d => { if (moreSet.has(d.dataset.sym)) d.open = true; });
+  box.querySelectorAll("details.lev-tl").forEach(d => { if (tlSet.has(d.dataset.sym)) d.open = true; d.addEventListener("toggle", () => { if (d.open) track("timeline_open", { s: d.dataset.sym }); }); });
   box.querySelectorAll("details.ln-more").forEach(d => { if (newsSet.has(d.dataset.sym)) d.open = true; });
   if (srcOpen && document.getElementById("levSrc")) document.getElementById("levSrc").open = true;
   levShareGroups = Object.fromEntries(ok.map(g => [g.sym, g]));
