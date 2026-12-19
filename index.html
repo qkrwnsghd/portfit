@@ -782,6 +782,36 @@ footer a { color: var(--accent); }
 .ptr.spin i { animation: ptrspin .7s linear infinite; }
 @keyframes ptrspin { to { transform: rotate(360deg); } }
 .net-bar { position: sticky; top: 0; z-index: 95; padding: calc(env(safe-area-inset-top, 0px) + 8px) 16px 8px; text-align: center; font-size: 13px; font-weight: 600; background: #7A2E0E; color: #FFF4EC; }
+.lev-subnav { position: sticky; top: 0; z-index: 45; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 5px; margin: 0 0 16px; background: color-mix(in srgb, var(--bg) 86%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border: 1px solid var(--line); border-radius: 14px; }
+.lev-subnav button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 7px 2px 6px; border: 0; border-radius: 10px; background: transparent; color: var(--muted); font-weight: 700; font-size: 12.5px; line-height: 1.2; white-space: nowrap; min-height: 48px; }
+.lev-subnav button span { font-size: 16px; line-height: 1; }
+.lev-subnav button[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line), 0 2px 8px rgba(0,0,0,.18); }
+.lev-subnav button[aria-selected="true"] { color: var(--accent); }
+@media (min-width: 600px) { .lev-subnav button { flex-direction: row; justify-content: center; gap: 6px; font-size: 14px; min-height: 44px; } }
+#view-lev[data-pane="pnl"] [data-lev-pane]:not([data-lev-pane~="pnl"]),
+#view-lev[data-pane="why"] [data-lev-pane]:not([data-lev-pane~="why"]),
+#view-lev[data-pane="sim"] [data-lev-pane]:not([data-lev-pane~="sim"]),
+#view-lev[data-pane="manage"] [data-lev-pane]:not([data-lev-pane~="manage"]) { display: none !important; }
+@media (min-width: 861px) { #view-lev[data-pane] .layout > .inputs.inputs[data-lev-pane] { display: block !important; } }
+.lev-card, .lev-why { scroll-margin-top: 92px; }
+.lev-jump { display: grid; gap: 6px; margin-top: 12px; }
+.lev-jump button { display: grid; grid-template-columns: 1fr auto 62px 14px; align-items: center; gap: 8px; padding: 11px 12px; border-radius: 12px; text-align: left; font-size: 14px; }
+.lev-jump button small { text-align: right; font-size: 12.5px; }
+.lev-jump button i { font-style: normal; color: var(--muted); font-size: 18px; line-height: 1; }
+.lev-sample-cta { display: grid; gap: 10px; margin: 0 0 12px; }
+.lev-go { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+.lev-go button { padding: 11px 8px; border-radius: 12px; font-weight: 700; font-size: 13.5px; }
+.lev-why .lev-head { align-items: baseline; }
+.lev-why-t { font-size: 18px; }
+.lev-chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+.lev-chips::-webkit-scrollbar { display: none; }
+.lev-chips button { flex: 0 0 auto; border-radius: 999px; padding: 7px 12px; font-weight: 700; font-size: 13px; }
+.lev-chips button small { font-weight: 600; margin-left: 4px; }
+.lev-chips button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--ink); }
+.lev-top { position: fixed; left: max(16px, env(safe-area-inset-left, 0px)); bottom: 20px; z-index: 40; width: 44px; height: 44px; border-radius: 50%; padding: 0; display: grid; place-items: center; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 6px 20px rgba(0,0,0,.25); opacity: 0; transform: translateY(10px); pointer-events: none; transition: opacity .2s, transform .2s; }
+.lev-top.on { opacity: 1; transform: none; pointer-events: auto; }
+.lev-top svg { width: 20px; height: 20px; fill: none; stroke: var(--ink); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 860px) { .lev-top { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); } }
 </style>
 
 <div class="wrap">
@@ -867,13 +897,19 @@ footer a { color: var(--accent); }
   </div>
   </div>
 
-  <div id="view-lev" role="tabpanel" aria-labelledby="tab-lev" hidden>
+  <div id="view-lev" role="tabpanel" aria-labelledby="tab-lev" data-pane="pnl" hidden>
   <div class="view-intro">
     <h1>레버리지 손익</h1>
     <p class="lead">1배 대비 손익과 변동성 손실을 실시간으로 계산해요.</p>
   </div>
+  <nav class="lev-subnav" id="levSubnav" role="tablist" aria-label="레버리지 메뉴">
+    <button type="button" role="tab" data-pane="pnl" aria-selected="true"><span aria-hidden="true">💰</span>내 손익</button>
+    <button type="button" role="tab" data-pane="why" aria-selected="false"><span aria-hidden="true">📊</span>원인 분석</button>
+    <button type="button" role="tab" data-pane="sim" aria-selected="false"><span aria-hidden="true">🧪</span>시뮬레이션</button>
+    <button type="button" role="tab" data-pane="manage" aria-selected="false"><span aria-hidden="true">⚙️</span>관리</button>
+  </nav>
   <div class="layout">
-    <section class="panel inputs" aria-labelledby="lev-in-title">
+    <section class="panel inputs" aria-labelledby="lev-in-title" data-lev-pane="manage">
       <h2 id="lev-in-title">내 레버리지 ETF</h2>
       <div id="levImport"></div>
       <details class="lev-edit" id="levEdit" open><summary id="levEditSum">매수 기록</summary>
@@ -891,12 +927,14 @@ footer a { color: var(--accent); }
     </section>
 
     <div class="results">
-      <section class="panel lev-rep" id="levReport" aria-label="레버리지 ETF 성적표"></section>
-      <section class="panel" id="levWeather" aria-label="변동성 손실 예보"></section>
-      <div class="results" id="levResults"></div>
-      <section class="panel lev-plus" id="levPlus" aria-label="포트핏 플러스"></section>
-      <section class="panel" id="alertBox" aria-labelledby="al-title"></section>
-      <section class="panel" id="scenBox"></section>
+      <div class="results" id="levResults" data-lev-pane="pnl"></div>
+      <div class="results" id="levWhy" data-lev-pane="why"></div>
+      <section class="panel" id="scenBox" data-lev-pane="sim"></section>
+      <section class="panel lev-rep" id="levReport" aria-label="레버리지 ETF 성적표" data-lev-pane="sim"></section>
+      <section class="panel" id="levWeather" aria-label="변동성 손실 예보" data-lev-pane="sim"></section>
+      <section class="panel lev-plus" id="levPlus" aria-label="포트핏 플러스" data-lev-pane="manage"></section>
+      <section class="panel" id="alertBox" aria-labelledby="al-title" data-lev-pane="manage"></section>
+      <div id="levSrcBox" data-lev-pane="manage"></div>
     </div>
   </div>
   </div>
@@ -3906,7 +3944,7 @@ function levChart(g) {
     return c ? { d, a: a / c, o: o / c, x: x / c } : null;
   }).filter(Boolean);
   pts.push({ d: "지금", a: g.re, o: g.one / g.cost, x: g.exact / g.cost });
-  const boxW = document.getElementById("levResults").clientWidth || 640;
+  const boxW = levBoxW();
   const Wd = Math.round(Math.max(300, Math.min(680, boxW - 44))), Ht = 220, Lm = 44, R = 10, T = 12, B = 24;
   const vals = pts.flatMap(p => [p.a, p.o, p.x]), lo = Math.min(0, ...vals), hi = Math.max(0, ...vals), pad = (hi - lo) * 0.08 || 0.01;
   const y0 = lo - pad, y1 = hi + pad;
@@ -3949,6 +3987,7 @@ function levBar(label, v, max, cls, sub) {
   return `<div class="lev-bar ${cls || ""}"><div class="lev-bar-t"><span>${label}${sub ? `<small>${sub}</small>` : ""}</span><b class="num ${v >= 0 ? "pos" : "neg"}">${wonS(v)}</b></div>
     <div class="lev-track"><i class="${v >= 0 ? "up" : "down"}" style="width:${w.toFixed(1)}%"></i></div></div>`;
 }
+const levWhyParts = {};          // 원인 분석 칸에 그릴 내용 (고른 ETF만 그때 만듦)
 function levCardHTML(g) {
   const { m, now } = g, uName = LEV_U[m.u].ko, L = m.L, inv = L < 0;
   const errs = g.lots.filter(r => r.err);
@@ -3965,24 +4004,8 @@ function levCardHTML(g) {
   const be = !(g.beU > 0) ? "" : g.actual0 >= 0 ? `${josa(uName, "이가")} ${beTxt}${g.beU >= now.Unow ? "보다 오르면" : "보다 내려가면"} 손실로 바뀌어요.`
     : `본전이 되려면 ${josa(uName, "이가")} ${beTxt}까지 ${g.beU >= now.Unow ? "올라야" : "내려야"} 해요.`;
   const back = Math.abs(g.UbAvg / now.Unow - 1) > 0.002 ? `${josa(uName, "이가")} 매수 시점 가격(${levPx(g.sym, g.UbAvg)})으로 돌아오면 ${josa(g.name, "은는")} 약 <b class="${g.backRe >= 0 ? "pos" : "neg"}">${pctS(g.backRe)}</b>예요.` : "";
-  return `<section class="panel lev-card" aria-label="${g.name} 레버리지 분석">
-    <div class="lev-head"><h2>${g.name} <small>${uName} ${inv ? "인버스 " + -L : L}x</small></h2><span class="lev-tags">${tag}<button type="button" class="ic-btn ic-buy" data-buy="${g.sym}" aria-label="${g.name} 추가 매수">+ 매수</button><button type="button" class="ic-btn" data-sell="${g.sym}" aria-label="${g.name} 매도">− 매도</button><button type="button" class="ic-btn" data-al="${g.sym}" aria-label="${g.name} 규칙 알림">${ICON.bell}<span>알림</span></button><button type="button" class="ic-btn" data-share="${g.sym}" aria-label="${g.name} 공유 이미지">${ICON.share}<span>공유</span></button></span></div>
-        <div class="lev-quote num"><span class="q-px">${levPx(g.sym, now.Enow)}</span><span class="${g.re >= 0 ? "pos" : "neg"}">${pctS(g.re)}</span><span class="q-sub">매수 후 · ${uName} <b class="${g.ru >= 0 ? "pos" : "neg"}">${pctS(g.ru)}</b> (${levPx(g.sym, g.UbAvg)} → ${levPx(g.sym, now.Unow)})</span></div>
-    <div class="lev-hero"><span>지금 손익</span><b class="num ${g.total >= 0 ? "pos" : "neg"}">${wonS(g.total)}</b><small class="num">${pctS(g.total / g.cost)} · 매수금액 ${won(g.cost)}</small></div>
-    <dl class="lev-rows">
-      <div><dt>레버리지 효과 <small>${uName} 1배였다면 ${wonS(g.one)}</small></dt><dd class="num ${g.lev >= 0 ? "pos" : "neg"}">${wonS(g.lev)}</dd></div>
-      <div><dt>${g.decay <= 0 ? "변동성 손실" : "추세 이득"} <small>정확히 ${Math.abs(L)}배였다면 ${wonS(g.exact)}</small></dt><dd class="num ${g.decay >= 0 ? "pos" : "neg"}">${wonS(g.decay)}</dd></div>
-      ${g.dist >= 1 ? `<div><dt>분배금으로 빠진 가격 <small>${won(g.dist)}은 현금으로 받았어요 (세전)</small></dt><dd class="num neg">${wonS(-g.dist)}</dd></div>` : ""}
-      ${g.m.kr ? "" : `<div><dt>${g.fx >= 0 ? "환율로 번 돈 (환차익)" : "환율로 잃은 돈 (환차손)"} <small>매수일 ${Math.round(g.ok[0].FX0).toLocaleString("ko-KR")}원 → 지금 ${Math.round(now.FXnow).toLocaleString("ko-KR")}원</small></dt><dd class="num ${g.fx >= 0 ? "pos" : "neg"}">${wonS(g.fx)}</dd></div>`}
-      ${g.beU > 0 ? `<div><dt>${g.actual0 >= 0 ? "손실로 바뀌는 선" : "본전까지"} <small>${uName}</small></dt><dd class="num">${levPx(g.sym, g.beU)} <small>${pctS(g.beU / now.Unow - 1)}</small></dd></div>` : ""}
-    </dl>
-    ${levSample ? "" : `<div class="lev-brag"><p>${josa(uName, "이가")} <b class="${g.ru >= 0 ? "pos" : "neg"}">${pctS(g.ru)}</b> 움직이는 동안 내 ${josa(g.name, "은는")} <b class="${g.re >= 0 ? "pos" : "neg"}">${pctS(g.re)}</b>${g.decay < -1 ? `, 그중 변동성 손실만 <b class="neg">${won(-g.decay)}</b>` : ""}이에요.</p><button type="button" class="primary" data-share="${g.sym}">${ICON.share}<span>이 결과 이미지로 공유하기</span></button></div>`}
-    ${levChart(g)}
-    ${levTimelineHTML(g)}
-    ${levNewsHTML(g)}
-    ${g.ok.some(r => r.warn) ? `<p class="note">매수가가 그날 시세와 30% 넘게 달라요. 날짜·단가·통화(원/달러)를 확인해 주세요.</p>` : ""}
-    <details class="lev-more" data-sym="${g.sym}"><summary>자세히 · 왜 이만큼일까, 환율, 앞으로의 변동성 손실</summary>
-    <p class="lev-px">${uName}${LEV_U[g.m.u].proxy ? `(${LEV_U[g.m.u].proxy})` : ""} <b class="num">${levPx(g.sym, now.Unow)}</b>${now.uLive ? "" : " (기록)"} · ${g.name} <b class="num">${levPx(g.sym, now.Enow)}</b>${now.mode === "est" ? " (추정)" : ""} ${g.m.kr ? "" : `· 환율 <b class="num">${Math.round(now.FXnow).toLocaleString("ko-KR")}원</b>${now.fxLive ? "" : " (기록)"}`}</p>
+  levWhyParts[g.sym] = () => `<section class="panel lev-why" data-why="${g.sym}" aria-label="${g.name} 원인 분석">
+    <div class="lev-head"><h2>${g.name} <small>${uName} ${inv ? "인버스 " + -L : L}x</small></h2><b class="num lev-why-t ${g.total >= 0 ? "pos" : "neg"}">${wonS(g.total)}</b></div>
     <h3 class="lev-h3">왜 이만큼일까? <a class="fine" href="https://qkrwnsghd.github.io/portfit/method/" target="_blank" rel="noopener" style="font-weight:500">계산 방법 보기</a></h3>
     ${levBar(`${uName} 1배 몫`, g.one, max, "", `${uName} ${pctS(g.ru)}${inv ? " (반대로)" : ""}`)}
     ${levBar(levTxt, g.lev, max, "strong")}
@@ -3995,13 +4018,32 @@ function levCardHTML(g) {
     <div class="lev-sum"><span>합계 = 지금 손익</span><b class="num ${g.total >= 0 ? "pos" : "neg"}">${wonS(g.total)}</b></div>
     <p class="lev-story">${story}</p>
     ${be || back ? `<p class="note">${be} ${back} <small>(${josa(uName, "이가")} 지금부터 곧장 그 가격으로 간다고 가정, ${g.m.kr ? "" : "환율 변화 제외. "}오르내리며 가면 변동성 손실이 더 생겨요.)</small></p>` : ""}
-    ${levFxHTML(g)}
+    <h3 class="lev-h3">매수 후 수익률</h3>
+    ${levChart(g)}
+    ${levTimelineHTML(g)}
     ${levFutureHTML(g)}
+    ${levFxHTML(g)}
+    ${levNewsHTML(g)}
     ${g.ok.length > 1 || errs.length ? `<details class="lev-lots" data-sym="${g.sym}"><summary>매수 건별로 보기 (${g.lots.length}번)</summary><div class="table-scroll"><table class="trades"><thead><tr><th>매수일</th><th class="r">수량</th><th class="r">매수금액</th><th class="r">${uName}</th><th class="r">지금 손익</th><th class="r">변동성 손실</th></tr></thead><tbody>
       ${g.lots.map(r => r.err ? `<tr><td>${esc(r.p.date)}</td><td colspan="5" class="neg">${esc(r.err)}</td></tr>` : `<tr><td>${r.p.date}</td><td class="r num">${r.qty.toLocaleString("ko-KR")}</td><td class="r num">${won(r.cost)}</td><td class="r num">${pctS(r.ru)}</td><td class="r num ${r.total >= 0 ? "pos" : "neg"}">${wonS(r.total)}</td><td class="r num ${r.decay >= 0 ? "pos" : "neg"}">${wonS(r.decay)}</td></tr>`).join("")}
       </tbody></table></div></details>` : ""}
+    <p class="lev-px">${uName}${LEV_U[g.m.u].proxy ? `(${LEV_U[g.m.u].proxy})` : ""} <b class="num">${levPx(g.sym, now.Unow)}</b>${now.uLive ? "" : " (기록)"} · ${g.name} <b class="num">${levPx(g.sym, now.Enow)}</b>${now.mode === "est" ? " (추정)" : ""} ${g.m.kr ? "" : `· 환율 <b class="num">${Math.round(now.FXnow).toLocaleString("ko-KR")}원</b>${now.fxLive ? "" : " (기록)"}`}</p>
     ${LEV_U[g.m.u].proxy ? `<p class="fine">${uName} 가격은 같은 지수를 1배로 따라가는 ${LEV_U[g.m.u].proxy}의 가격으로 보여주고 계산해요. ${now.src && /20분/.test(now.src.e.how) ? " 국내 시세는 약 20분 늦게 들어와요." : ""}</p>` : ""}
-    </details>
+  </section>`;
+  return `<section class="panel lev-card" id="levCard-${g.sym}" aria-label="${g.name} 레버리지 손익">
+    <div class="lev-head"><h2>${g.name} <small>${uName} ${inv ? "인버스 " + -L : L}x</small></h2><span class="lev-tags">${tag}<button type="button" class="ic-btn ic-buy" data-buy="${g.sym}" aria-label="${g.name} 추가 매수">+ 매수</button><button type="button" class="ic-btn" data-sell="${g.sym}" aria-label="${g.name} 매도">− 매도</button><button type="button" class="ic-btn" data-al="${g.sym}" aria-label="${g.name} 규칙 알림">${ICON.bell}<span>알림</span></button><button type="button" class="ic-btn" data-share="${g.sym}" aria-label="${g.name} 공유 이미지">${ICON.share}<span>공유</span></button></span></div>
+        <div class="lev-quote num"><span class="q-px">${levPx(g.sym, now.Enow)}</span><span class="${g.re >= 0 ? "pos" : "neg"}">${pctS(g.re)}</span><span class="q-sub">매수 후 · ${uName} <b class="${g.ru >= 0 ? "pos" : "neg"}">${pctS(g.ru)}</b> (${levPx(g.sym, g.UbAvg)} → ${levPx(g.sym, now.Unow)})</span></div>
+    <div class="lev-hero"><span>지금 손익</span><b class="num ${g.total >= 0 ? "pos" : "neg"}">${wonS(g.total)}</b><small class="num">${pctS(g.total / g.cost)} · 매수금액 ${won(g.cost)}</small></div>
+    <dl class="lev-rows">
+      <div><dt>레버리지 효과 <small>${uName} 1배였다면 ${wonS(g.one)}</small></dt><dd class="num ${g.lev >= 0 ? "pos" : "neg"}">${wonS(g.lev)}</dd></div>
+      <div><dt>${g.decay <= 0 ? "변동성 손실" : "추세 이득"} <small>정확히 ${Math.abs(L)}배였다면 ${wonS(g.exact)}</small></dt><dd class="num ${g.decay >= 0 ? "pos" : "neg"}">${wonS(g.decay)}</dd></div>
+      ${g.dist >= 1 ? `<div><dt>분배금으로 빠진 가격 <small>${won(g.dist)}은 현금으로 받았어요 (세전)</small></dt><dd class="num neg">${wonS(-g.dist)}</dd></div>` : ""}
+      ${g.m.kr ? "" : `<div><dt>${g.fx >= 0 ? "환율로 번 돈 (환차익)" : "환율로 잃은 돈 (환차손)"} <small>매수일 ${Math.round(g.ok[0].FX0).toLocaleString("ko-KR")}원 → 지금 ${Math.round(now.FXnow).toLocaleString("ko-KR")}원</small></dt><dd class="num ${g.fx >= 0 ? "pos" : "neg"}">${wonS(g.fx)}</dd></div>`}
+      ${g.beU > 0 ? `<div><dt>${g.actual0 >= 0 ? "손실로 바뀌는 선" : "본전까지"} <small>${uName}</small></dt><dd class="num">${levPx(g.sym, g.beU)} <small>${pctS(g.beU / now.Unow - 1)}</small></dd></div>` : ""}
+    </dl>
+    ${levSample ? "" : `<div class="lev-brag"><p>${josa(uName, "이가")} <b class="${g.ru >= 0 ? "pos" : "neg"}">${pctS(g.ru)}</b> 움직이는 동안 내 ${josa(g.name, "은는")} <b class="${g.re >= 0 ? "pos" : "neg"}">${pctS(g.re)}</b>${g.decay < -1 ? `, 그중 변동성 손실만 <b class="neg">${won(-g.decay)}</b>` : ""}이에요.</p><button type="button" class="primary" data-share="${g.sym}">${ICON.share}<span>이 결과 이미지로 공유하기</span></button></div>`}
+    ${g.ok.some(r => r.warn) ? `<p class="note">매수가가 그날 시세와 30% 넘게 달라요. 날짜·단가·통화(원/달러)를 확인해 주세요.</p>` : ""}
+    <div class="lev-go"><button type="button" data-pane-go="why" data-sym="${g.sym}">📊 왜 이렇게 됐을까</button><button type="button" data-pane-go="sim" data-sym="${g.sym}">🧪 앞으로 시나리오</button></div>
   </section>`;
 }
 // ----- 변동성 손실 타임라인: 매수일부터 날마다 "그날까지의 변동성 손실"을 다시 계산 -----
@@ -4038,7 +4080,7 @@ function levTimeline(g) {
 function levTimelineHTML(g) {
   const t = levTimeline(g); if (!t) return "";
   const uName = LEV_U[g.m.u].ko, loss = g.decay < 0, P = t.pts.concat([{ d: "지금", v: g.decay }]);
-  const boxW = document.getElementById("levResults").clientWidth || 640;
+  const boxW = levBoxW();
   const Wd = Math.round(Math.max(300, Math.min(680, boxW - 44))), Ht = 190, Lm = 58, R = 10, T = 14, B = 24;
   const vals = P.map(p => p.v), lo = Math.min(0, ...vals), hi = Math.max(0, ...vals), pad = (hi - lo) * 0.1 || 1;
   const y0 = lo - pad * 1.6, y1 = hi + pad * 2.2, idx = new Map(P.map((p, i) => [p.d, i]));
@@ -4072,7 +4114,7 @@ function levTimelineHTML(g) {
       : `가장 크게 쌓인 ${t.top.length}일 동안에만 <b class="neg">${won(-total)}</b>${share > 0.05 && share <= 1 ? `(전체의 ${Math.round(share * 100)}%)` : ""}이 생겼어요. ${josa(uName, "이가")} 크게 출렁인 날이에요.`)
       + ` 레버리지 ETF는 크게 떨어진 뒤 다시 올라도 잃은 걸 다 되찾지 못해서, 이런 날이 쌓일수록 변동성 손실이 커져요.`
     : `${josa(uName, "이가")} 한 방향으로 움직인 날 이득이 쌓였어요. 오르내림이 반복되면 이 이득은 줄어들 수 있어요.`;
-  return `<details class="lev-tl" data-sym="${g.sym}"><summary>📅 ${head}</summary>
+  return `<details class="lev-tl" data-sym="${g.sym}" open><summary>📅 ${head}</summary>
     <p class="fine" style="margin:6px 0 4px">매수일부터 날마다 ‘그날까지의 ${loss ? "변동성 손실" : "추세 이득"}’을 다시 계산한 그래프예요. 번호는 하루에 가장 많이 ${loss ? "쌓인" : "생긴"} 날이에요.</p>
     ${svg}${list}<p class="fine">${lead}</p>
     ${bars ? `<h4 class="tl-h">달별로 보면</h4>${bars}` : ""}
@@ -4481,7 +4523,7 @@ function renderLevResults() {
   const chips = accts.length >= 2 ? `<div class="acct-chips" role="group" aria-label="계좌별로 보기"><button type="button" data-acct="" aria-pressed="${!levAcct}">전체</button>${accts.map(a => `<button type="button" data-acct="${esc(a)}" aria-pressed="${levAcct === a}">${esc(a)}</button>`).join("")}</div>` : "";
   const H = levHist, nowS = Date.now() / 1000, pos = levPositions().filter(p => levHas(p.sym) && (!levAcct || levAcctOf(p) === levAcct));
   const missing = levPositions().filter(p => !levHas(p.sym)).map(p => levName(p.sym));
-  if (!pos.length) { renderPlus(); box.innerHTML = chips + `<section class="panel"><h2>레버리지 분석</h2><p class="sub" style="margin:0">왼쪽에서 레버리지 ETF를 추가하면, 매수가와 기초자산 시세를 이어서 레버리지가 만든 이익·손실을 계산해요.</p>${missing.length ? `<p class="note">${esc([...new Set(missing)].join(", "))}는 아직 시세 기록이 없어요.</p>` : ""}</section>`; return; }
+  if (!pos.length) { renderPlus(); renderLevWhy([]); document.getElementById("levSrcBox").innerHTML = ""; box.innerHTML = chips + `<section class="panel"><h2>레버리지 분석</h2><p class="sub" style="margin:0">왼쪽에서 레버리지 ETF를 추가하면, 매수가와 기초자산 시세를 이어서 레버리지가 만든 이익·손실을 계산해요.</p>${missing.length ? `<p class="note">${esc([...new Set(missing)].join(", "))}는 아직 시세 기록이 없어요.</p>` : ""}</section>`; return; }
   const { groups, ok } = levCompute(pos), sum = k => ok.reduce((a, g) => a + g[k], 0);
   const anyEst = ok.some(g => g.now.mode === "est"), anyLive = ok.some(g => g.now.mode === "live");
   const t = new Date();
@@ -4489,12 +4531,9 @@ function renderLevResults() {
       <div class="kpi"><span>지금 손익</span><b class="${sum("total") >= 0 ? "pos" : "neg"}">${wonS(sum("total"))}</b></div>
       <div class="kpi"><span>레버리지 효과 (1배 대비)</span><b class="${sum("lev") >= 0 ? "pos" : "neg"}">${wonS(sum("lev"))}</b></div>
       <div class="kpi"><span>변동성 손실·비용</span><b class="${sum("decay") >= 0 ? "pos" : "neg"}">${wonS(sum("decay"))}</b></div>
-      <div class="kpi"><span>환율</span><b class="${sum("fx") >= 0 ? "pos" : "neg"}">${wonS(sum("fx"))}</b></div></div></section>` : "";
-  const openSet = new Set([...box.querySelectorAll("details.lev-lots[open]")].map(d => d.dataset.sym));
-  const moreSet = new Set([...box.querySelectorAll("details.lev-more[open]")].map(d => d.dataset.sym));
-  const tlSet = new Set([...box.querySelectorAll("details.lev-tl[open]")].map(d => d.dataset.sym));
-  const newsSet = new Set([...box.querySelectorAll("details.ln-more[open]")].map(d => d.dataset.sym));
-  const srcOpen = !!box.querySelector("#levSrc[open]");
+      <div class="kpi"><span>환율</span><b class="${sum("fx") >= 0 ? "pos" : "neg"}">${wonS(sum("fx"))}</b></div></div>
+      <div class="lev-jump" role="list" aria-label="ETF별 손익 (누르면 그 카드로 이동)">${ok.map(g => `<button type="button" role="listitem" data-jump="${g.sym}"><b>${esc(g.name)}</b><span class="num ${g.total >= 0 ? "pos" : "neg"}">${wonS(g.total)}</span><small class="num ${g.total >= 0 ? "pos" : "neg"}">${pctS(g.total / g.cost)}</small><i aria-hidden="true">›</i></button>`).join("")}</div></section>` : "";
+  const keep = levKeepDetails();
   const kst = t => new Date(t * 1000).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
   const ago = t => { const m = Math.round((Date.now() / 1000 - t) / 60); return m < 1 ? "방금" : m < 60 ? `${m}분 전` : m < 1440 ? `${Math.round(m / 60)}시간 전` : `${Math.round(m / 1440)}일 전`; };
   const srcRow = (k, v, x) => x ? `<tr><td>${k}</td><td class="r num">${v}</td><td>${esc(x.how)}</td><td class="num">${kst(x.t)}<small> · ${ago(x.t)}</small></td></tr>` : "";
@@ -4504,16 +4543,14 @@ function renderLevResults() {
     ${ok.some(g => !g.m.kr) ? srcRow("원·달러 환율", `${fmt(ok.find(g => !g.m.kr).now.FXnow, 2)}원`, ok.find(g => !g.m.kr).now.src.fx) : ""}
     </tbody></table></div>
     <p class="fine">토스와 다를 수 있는 이유: ① 토스 주간거래(낮 시간) 가격은 야후에 없어서, 장이 닫힌 동안 코인 ETF는 추정가를 써요. ② 토스는 자체 환율(환전 수수료 포함)을 써서 원화 금액이 조금 달라요. ③ 국내 시세는 네이버 증권 실시간을 먼저 쓰고, 안 되면 야후(약 20분 지연)를 써요. ④ 매수 순간의 기초자산 가격은 그날 종가로 거꾸로 추정해요.</p></details>` : "";
-  box.innerHTML = levInstallHTML() + chips + `<p class="al-msg" id="levShareMsg" role="status" style="margin:0 0 10px" hidden></p>${levSample ? `<p class="example-note" style="margin:0 0 10px">예시: ${H.dates[Math.max(0, H.dates.length - 61)]}에 BITX 10주를 그날 종가로 샀다고 가정했어요.</p>` : ""}
-    ${total}${groups.map(levCardHTML).join("")}${srcHTML}
+  box.innerHTML = levInstallHTML() + chips + `<p class="al-msg" id="levShareMsg" role="status" style="margin:0 0 10px" hidden></p>${levSample ? `<div class="lev-sample-cta"><p class="example-note" style="margin:0">예시: ${H.dates[Math.max(0, H.dates.length - 61)]}에 BITX 10주를 그날 종가로 샀다고 가정했어요.</p><button type="button" class="primary" data-pane-go="manage">내 매수 기록 넣기 →</button></div>` : ""}
+    ${total}${groups.map(levCardHTML).join("")}
     <p class="fine">${t.toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", second: "2-digit" })} 기준 · ${anyLive ? "미국 장이 열려 있는 동안은 ETF 가격을 실시간(야후 파이낸스)으로 받아요. " : ""}${anyEst ? "미국 장이 닫힌 동안 코인 레버리지 ETF는 마지막 거래 가격에 코인이 그 뒤 움직인 만큼 × 배율을 곱해 <b>추정</b>했어요. 토스증권 주간거래 가격과는 다를 수 있어요. " : ""}${levLive.err === "edge" ? "실시간 ETF 시세 서버에 연결하지 못해 마지막 종가를 썼어요. " : ""}${ok.some(g => LEV_U[g.m.u].crypto) ? `코인 시세는 ${Object.values(levLive.crypto)[0] ? esc(Object.values(levLive.crypto)[0].src) : "거래소"}, ` : ""}지난 시세는 야후 파이낸스(${H.asof}까지)예요.
     <label class="lev-amt"><input type="checkbox" id="levShareAmt"${levShareAmt ? " checked" : ""}> 📷 공유 이미지에 금액(원)도 넣기</label><br>
     매수 순간의 기초자산 가격은 매수일 종가와 매수가 차이로 거꾸로 추정했어요. 토스증권이 실제로 쓴 환율과 수수료·세금은 반영하지 않아서 앱 숫자와 조금 다를 수 있어요. 계산만 보여드리고, 사고팔라는 권유가 아니에요.</p>`;
-  box.querySelectorAll("details.lev-lots").forEach(d => { if (openSet.has(d.dataset.sym)) d.open = true; });
-  box.querySelectorAll("details.lev-more").forEach(d => { if (moreSet.has(d.dataset.sym)) d.open = true; });
-  box.querySelectorAll("details.lev-tl").forEach(d => { if (tlSet.has(d.dataset.sym)) d.open = true; d.addEventListener("toggle", () => { if (d.open) track("timeline_open", { s: d.dataset.sym }); }); });
-  box.querySelectorAll("details.ln-more").forEach(d => { if (newsSet.has(d.dataset.sym)) d.open = true; });
-  if (srcOpen && document.getElementById("levSrc")) document.getElementById("levSrc").open = true;
+  document.getElementById("levSrcBox").innerHTML = srcHTML;
+  renderLevWhy(ok);
+  levRestoreDetails(keep);
   levShareGroups = Object.fromEntries(ok.map(g => [g.sym, g]));
   const amtBox = document.getElementById("levShareAmt");
   if (amtBox) amtBox.addEventListener("change", () => { levShareAmt = amtBox.checked; try { localStorage.setItem(LEV_SHARE_AMT, JSON.stringify(levShareAmt)); } catch (_) {} });
@@ -4738,19 +4775,95 @@ document.getElementById("themeBtn").addEventListener("click", () => {
 
 // ---------- 탭 ----------
 function showTab(name) {
-  const t = ["etf", "trades", "goal", "lev"].includes(name) ? name : "home";
+  const [base, sub] = String(name || "").split("/");
+  const t = ["etf", "trades", "goal", "lev"].includes(base) ? base : "home";
   ["home", "etf", "trades", "lev", "goal"].forEach(k => {
     document.getElementById(`view-${k}`).hidden = t !== k;
     document.getElementById(`tab-${k}`).setAttribute("aria-selected", String(t === k));
   });
   const tt = document.getElementById("tab-tools"); if (tt) tt.setAttribute("aria-selected", String(["etf", "trades", "goal"].includes(t)));
+  if (t !== "lev") { const lt = document.getElementById("levTop"); if (lt) lt.classList.remove("on"); }
   closeTools();
   if (t === "goal") renderGoal();
   if (t === "home") renderHome();
-  if (t === "lev") { renderLev(); levLoadHist(); alInit(); renderReport(); }
+  if (t === "lev") { levPane(sub || "pnl", { push: false, silent: true, keepScroll: true }); renderLev(); levLoadHist(); alInit(); renderReport(); }
   levLoop(t === "lev" || (t === "home" && !levSample));
   track("tab_" + t);
 }
+// ----- 레버리지 탭 작은 탭(내 손익·원인 분석·시뮬레이션·관리) -----
+const LEV_PANES = ["pnl", "why", "sim", "manage"];
+let levWhySym = "";
+const levPaneY = {};
+function levNavTop() { const n = document.getElementById("levSubnav"), prev = n && n.previousElementSibling; return prev ? Math.max(0, prev.getBoundingClientRect().bottom + scrollY + 4) : 0; }
+function levBoxW() { const c = document.querySelector("#view-lev .layout > .results"); return (c && c.clientWidth) || 640; }
+function levKeepDetails() {
+  const m = new Map();
+  document.querySelectorAll("#view-lev .results details").forEach(d => m.set(d.id || d.className + ":" + (d.dataset.sym || ""), d.open));
+  return m;
+}
+function levRestoreDetails(m) {
+  document.querySelectorAll("#view-lev .results details").forEach(d => { const k = d.id || d.className + ":" + (d.dataset.sym || ""); if (m.has(k)) d.open = m.get(k); });
+}
+function renderLevWhy(ok) {
+  const box = document.getElementById("levWhy"); if (!box) return;
+  if (!ok.length) { box.innerHTML = `<section class="panel"><h2>원인 분석</h2><p class="sub" style="margin:0">매수 기록을 넣으면 손익이 왜 이렇게 됐는지, 변동성 손실이 언제 쌓였는지 여기서 볼 수 있어요.</p><div class="btns"><button type="button" class="primary" data-pane-go="manage">매수 기록 넣기</button></div></section>`; return; }
+  if (!ok.some(g => g.sym === levWhySym)) levWhySym = ok[0].sym;
+  const chips = ok.length > 1 ? `<div class="lev-chips" role="group" aria-label="볼 ETF 고르기">${ok.map(g => `<button type="button" data-why-sym="${g.sym}" aria-pressed="${g.sym === levWhySym}">${esc(g.name)} <small class="num ${g.total >= 0 ? "pos" : "neg"}">${pctS(g.total / g.cost)}</small></button>`).join("")}</div>` : "";
+  const part = levWhyParts[levWhySym];
+  box.innerHTML = chips + (levSample ? `<p class="example-note" style="margin:0">예시 화면이에요. 관리에서 내 매수 기록을 넣으면 내 계좌로 바뀌어요.</p>` : "") + (part ? part() : "");
+  box.querySelectorAll("details.lev-tl").forEach(d => d.addEventListener("toggle", () => { if (d.open) track("timeline_open", { s: d.dataset.sym }); }));
+}
+function levPane(name, opt = {}) {
+  if (!LEV_PANES.includes(name)) name = "pnl";
+  const v = document.getElementById("view-lev"), prev = v.dataset.pane;
+  if (prev && prev !== name && !v.hidden) levPaneY[prev] = scrollY;
+  v.dataset.pane = name;
+  document.querySelectorAll("#levSubnav [data-pane]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.pane === name)));
+  if (opt.push !== false && prev !== name) navHash(name === "pnl" ? "lev" : "lev/" + name);
+  if (!opt.keepScroll && prev !== name && !v.hidden) {
+    const top = levNavTop(), y = levPaneY[name];
+    if (y != null && y > top) scrollTo(0, y); else if (scrollY > top) scrollTo(0, top);
+  }
+  if (!opt.silent && prev !== name) track("lev_pane", { p: name });
+  levTopBtn();
+}
+document.getElementById("levSubnav").addEventListener("click", e => {
+  const b = e.target.closest("[data-pane]"); if (!b) return;
+  if (b.getAttribute("aria-selected") === "true") { const top = levNavTop(); if (scrollY > top) scrollTo({ top, behavior: "smooth" }); return; }
+  levPane(b.dataset.pane);
+});
+document.getElementById("view-lev").addEventListener("click", e => {
+  const go = e.target.closest("[data-pane-go]");
+  if (go) { if (go.dataset.sym && go.dataset.paneGo === "why") { levWhySym = go.dataset.sym; renderLevWhy(Object.values(levShareGroups)); } levPane(go.dataset.paneGo); if (go.dataset.paneGo === "manage") { const ed = document.getElementById("levEdit"); if (ed) ed.open = true; } return; }
+  const jp = e.target.closest("[data-jump]");
+  if (jp) { const c = document.getElementById("levCard-" + jp.dataset.jump); if (c) c.scrollIntoView({ behavior: "smooth", block: "start" }); track("lev_jump"); return; }
+  const ws = e.target.closest("[data-why-sym]");
+  if (ws) { const keep = levKeepDetails(); levWhySym = ws.dataset.whySym; renderLevWhy(Object.values(levShareGroups)); levRestoreDetails(keep); track("why_sym", { s: levWhySym }); }
+});
+// 다른 기능이 레버리지 탭 안의 어떤 칸으로 이동시키면(scrollIntoView), 그 칸이 든 작은 탭을 먼저 엶
+(function () {
+  const orig = Element.prototype.scrollIntoView;
+  Element.prototype.scrollIntoView = function (o) {
+    try {
+      const p = this.closest && this.closest("#view-lev [data-lev-pane]");
+      const v = document.getElementById("view-lev");
+      const wide = matchMedia("(min-width: 861px)").matches && p && p.classList.contains("inputs");
+      if (p && !wide && !p.dataset.levPane.split(" ").includes(v.dataset.pane)) levPane(p.dataset.levPane.split(" ")[0], { keepScroll: true });
+    } catch (_) {}
+    return orig.call(this, o);
+  };
+})();
+// 길게 내려가면 '맨 위로' 버튼
+function levTopBtn() {
+  let b = document.getElementById("levTop");
+  if (!b) {
+    b = document.createElement("button"); b.type = "button"; b.id = "levTop"; b.className = "lev-top"; b.setAttribute("aria-label", "맨 위로"); b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
+    b.addEventListener("click", () => { scrollTo({ top: levNavTop(), behavior: "smooth" }); track("lev_top"); });
+    document.body.appendChild(b);
+  }
+  b.classList.toggle("on", !document.getElementById("view-lev").hidden && scrollY > 900);
+}
+addEventListener("scroll", () => { if (!document.getElementById("view-lev").hidden) levTopBtn(); else { const b = document.getElementById("levTop"); if (b) b.classList.remove("on"); } }, { passive: true });
 // 탭 이동을 방문 기록에 남겨서 안드로이드 '뒤로' 버튼이 이전 탭으로 돌아가게 함 (같은 탭이면 기록을 늘리지 않음)
 function navHash(name) { try { if (location.hash.slice(1) === name) history.replaceState(history.state, "", "#" + name); else history.pushState(null, "", "#" + name); } catch (_) {} }
 function goTab(name) { showTab(name); navHash(name); window.scrollTo({ top: 0 }); }
@@ -4798,7 +4911,11 @@ document.getElementById("levResults").addEventListener("click", e => {
   const sh = e.target.closest("[data-share]");
   if (sh && levShareGroups[sh.dataset.share]) shareCard(levCardData(levShareGroups[sh.dataset.share]), `portfit-${sh.dataset.share}.png`, document.getElementById("levShareMsg"));
 });
-window.addEventListener("hashchange", () => { const h = location.hash.slice(1) || "home"; if (["home", "etf", "trades", "lev", "goal"].includes(h)) showTab(h); });
+window.addEventListener("hashchange", () => {
+  const h = location.hash.slice(1) || "home", [base, sub] = h.split("/");
+  if (base === "lev" && !document.getElementById("view-lev").hidden) { levPane(sub || "pnl", { push: false }); return; }
+  if (["home", "etf", "trades", "lev", "goal"].includes(base)) showTab(h);
+});
 
 // 창(대화상자)이 열린 채 '뒤로'를 누르면 앱이 꺼지지 않고 창만 닫히게 함
 (function () {
