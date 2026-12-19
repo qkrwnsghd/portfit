@@ -730,6 +730,35 @@ footer a { color: var(--accent); }
   .pr-page .pr-scroll { overflow: visible; }
   .pr-page tr { break-inside: avoid; }
 }
+/* ----- 첫 화면 빠른 시작 · 공유 문구 · 도구 메뉴 · 설치 안내 (2026-12-19) ----- */
+.hero-q h1 { font-size: clamp(22px, 5.6vw, 30px); line-height: 1.3; }
+.q-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 10px; position: relative; z-index: 1; }
+.q-form label { display: grid; gap: 4px; font-size: 12.5px; color: rgba(255,255,255,.82); min-width: 0; }
+.q-form .q-wide { grid-column: 1 / -1; }
+.q-form select, .q-form input { width: 100%; min-width: 0; background: rgba(4,10,24,.55); color: #fff; border: 1px solid rgba(255,255,255,.18); border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 15px; }
+.q-form input::placeholder { color: rgba(255,255,255,.45); }
+.q-form .g-in { display: flex; gap: 6px; }
+.q-form .g-in select { width: auto; flex: 0 0 auto; padding-right: 8px; }
+.q-form button[type="submit"] { grid-column: 1 / -1; justify-self: stretch; margin-top: 4px; padding: 13px 16px; font-size: 16px; }
+.q-form .q-msg { grid-column: 1 / -1; margin: 0; font-size: 13px; color: #FFB4B4; }
+.q-form .q-msg:empty { display: none; }
+.q-note { margin: 2px 0 0; font-size: 12.5px; color: rgba(255,255,255,.72); position: relative; z-index: 1; }
+.q-alt { display: flex; flex-wrap: wrap; gap: 8px; position: relative; z-index: 1; }
+.hero .q-alt button { margin-top: 0; background: rgba(255,255,255,.1); color: #fff; box-shadow: none; border: 1px solid rgba(255,255,255,.2); font-weight: 600; font-size: 13.5px; padding: 8px 12px; }
+.lev-brag { display: grid; gap: 8px; margin: 12px 0 4px; padding: 12px 14px; border-radius: 14px; background: var(--soft); border: 1px solid var(--line); }
+.lev-brag p { margin: 0; font-size: 14.5px; line-height: 1.55; word-break: keep-all; }
+.lev-brag button { justify-self: start; display: inline-flex; align-items: center; gap: 6px; }
+.lev-brag button svg { width: 16px; height: 16px; }
+.tools-menu { position: fixed; z-index: 60; min-width: 200px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 12px 32px rgba(0,0,0,.35); padding: 6px; display: grid; gap: 2px; }
+.tools-menu[hidden] { display: none; }
+.tools-menu button { display: grid; text-align: left; gap: 1px; background: none; border: 0; border-radius: 10px; padding: 10px 12px; box-shadow: none; color: var(--ink); }
+.tools-menu button:hover, .tools-menu button:focus-visible { background: var(--soft); }
+.tools-menu button small { color: var(--muted); font-weight: 400; font-size: 12px; }
+.lev-install { display: flex; gap: 12px; align-items: flex-start; }
+.lev-install img { border-radius: 12px; flex: 0 0 auto; }
+.lev-install h2 { font-size: 16px; margin: 0 0 4px; }
+.lev-install .sub { margin: 0 0 6px; }
+@media (max-width: 420px) { .q-form { grid-template-columns: 1fr 1fr; gap: 8px; } }
 </style>
 
 <div class="wrap">
@@ -743,10 +772,16 @@ footer a { color: var(--accent); }
   <nav class="tabs" role="tablist" aria-label="메뉴">
     <button type="button" class="tab" role="tab" id="tab-home" aria-controls="view-home" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span>홈</span></button>
     <button type="button" class="tab" role="tab" id="tab-lev" aria-controls="view-lev" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l5-5 4 4 8-9"/><path d="M15 7h5v5"/></svg><span>레버리지</span></button>
-    <button type="button" class="tab" role="tab" id="tab-trades" aria-controls="view-trades" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2-6 4 12 2-6h6"/></svg><span>습관</span></button>
-    <button type="button" class="tab" role="tab" id="tab-etf" aria-controls="view-etf" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v9h9"/></svg><span>ETF 검진</span></button>
-    <button type="button" class="tab" role="tab" id="tab-goal" aria-controls="view-goal" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h12l-2.5 4L17 12H5"/></svg><span>목표</span></button>
+    <button type="button" class="tab" role="tab" id="tab-trades" hidden aria-controls="view-trades" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2-6 4 12 2-6h6"/></svg><span>습관</span></button>
+    <button type="button" class="tab" role="tab" id="tab-etf" hidden aria-controls="view-etf" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v9h9"/></svg><span>ETF 검진</span></button>
+    <button type="button" class="tab" role="tab" id="tab-goal" hidden aria-controls="view-goal" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h12l-2.5 4L17 12H5"/></svg><span>목표</span></button>
+    <button type="button" class="tab" id="tab-tools" aria-haspopup="menu" aria-expanded="false" aria-selected="false" aria-controls="toolsMenu"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg><span>도구</span></button>
   </nav>
+  <div class="tools-menu" id="toolsMenu" role="menu" aria-label="다른 도구" hidden>
+    <button type="button" role="menuitem" data-tool-go="trades"><b>매매 습관 진단</b><small>거래내역으로 물타기·손실 버티기 진단</small></button>
+    <button type="button" role="menuitem" data-tool-go="etf"><b>ETF 검진</b><small>구성종목 쏠림 확인</small></button>
+    <button type="button" role="menuitem" data-tool-go="goal"><b>목표 수익률</b><small>필요한 수익률과 진행률</small></button>
+  </div>
 
   <div id="view-home" role="tabpanel" aria-labelledby="tab-home">
     <div class="home" id="homeView"></div>
@@ -978,7 +1013,7 @@ footer a { color: var(--accent); }
     <div><b>매매 습관 진단:</b> 붙여넣은 거래내역 원본과 무료 글자 인식용 캡처는 이 브라우저 안에서만 처리하고 서버로 보내지 않아요. 로그인하면 진단 요약과 레버리지 탭에 불러온 매수 기록만 계정에 저장돼요. AI 캡처 인식을 쓰면 캡처 이미지를 AI(Anthropic)로 보내 읽고, 이미지는 저장하지 않아요. 지표는 행동재무학의 처분효과(이익은 빨리, 손실은 늦게 파는 경향) 등을 참고한 베타 기준이에요.</div>
     </details>
     <div>포트핏은 입력한 정보를 바탕으로 현재 상태를 계산해 보여줄 뿐, 특정 금융투자상품의 매매를 권유하지 않습니다. 투자 판단과 책임은 이용자 본인에게 있습니다.</div>
-    <div><button type="button" class="link-btn" id="fbFoot">의견 보내기</button> · <a href="https://qkrwnsghd.github.io/portfit/terms.html" target="_blank" rel="noopener">이용약관</a> · <a href="https://qkrwnsghd.github.io/portfit/privacy.html" target="_blank" rel="noopener"><b>개인정보처리방침</b></a></div>
+    <div><a href="https://qkrwnsghd.github.io/portfit/method/" target="_blank" rel="noopener">계산 방법 · 만든 사람</a> · <button type="button" class="link-btn" id="fbFoot">의견 보내기</button> · <a href="https://qkrwnsghd.github.io/portfit/terms.html" target="_blank" rel="noopener">이용약관</a> · <a href="https://qkrwnsghd.github.io/portfit/privacy.html" target="_blank" rel="noopener"><b>개인정보처리방침</b></a></div>
   </footer>
 </div>
 
@@ -1666,15 +1701,16 @@ let aiSample = null, aiImgLimit = 0, aiCtl = null;
   } catch (_) {}
 })();
 
-const AI_PROMPT = `첨부한 이미지는 토스증권 앱 「주문내역」 화면 캡처예요. 이미지는 위에서 아래로 스크롤하며 찍은 순서대로 붙어 있어요.
-화면 구조: 왼쪽에 날짜(예: 10.22, 같은 날의 두 번째 거래부터는 날짜를 생략), 가운데에 종목명과 그 아래 "N주 구매 완료" / "N원 판매 완료" 같은 줄, 오른쪽에 "주당 N원".
-할 일: 모든 거래를 화면 위에서 아래 순서로 빠짐없이 뽑아 주세요.
-- date: 그 거래가 속한 날짜를 "월.일" 형식으로 (날짜가 생략된 거래는 위쪽 가장 가까운 날짜). {{PREV}}
-- name: 종목명 그대로 (예: SOXL, 테슬라, 스페이스X)
-- side: "구매" 또는 "판매"
+const AI_PROMPT = `첨부한 이미지는 증권사 앱의 주문내역·체결내역·거래내역 화면 캡처예요(토스증권, 키움, 미래에셋, 한국투자, 삼성, NH, KB 등). 이미지는 위에서 아래로 스크롤하며 찍은 순서대로 붙어 있어요.
+토스증권 화면이라면: 왼쪽에 날짜(예: 10.22, 같은 날의 두 번째 거래부터는 날짜를 생략), 가운데에 종목명과 그 아래 "N주 구매 완료" / "N원 판매 완료" 같은 줄, 오른쪽에 "주당 N원".
+다른 증권사 화면이라면: 체결일(또는 주문일), 종목명, 매수/매도 구분, 체결수량, 체결단가(평균가)를 찾으세요. 주문만 하고 체결되지 않은 줄은 빼세요.
+할 일: 모든 체결된 거래를 화면 위에서 아래 순서로 빠짐없이 뽑아 주세요.
+- date: 그 거래가 속한 날짜를 "월.일" 형식으로 (연도는 빼고, 날짜가 생략된 거래는 위쪽 가장 가까운 날짜). {{PREV}}
+- name: 종목명 그대로 (예: SOXL, 테슬라, KODEX 레버리지)
+- side: "구매"(매수) 또는 "판매"(매도)
 - amount: 숫자만 (쉼표 없이, 예: 84135 또는 3)
 - unit: "주"(수량으로 거래) 또는 "원"(금액으로 거래)
-- price: 주당 가격 숫자만 (쉼표 없이)
+- price: 주당 체결 가격 숫자만 (쉼표 없이, 화면에 적힌 통화 그대로. 달러로 적혀 있으면 달러 숫자)
 규칙: 캡처끼리 겹쳐서 두 번 보이는 거래는 한 번만 넣으세요. 화면 끝에 잘려서 정보가 다 보이지 않는 거래와 취소된 주문은 빼세요. 추측해서 지어내지 마세요.
 JSON 배열만 답하세요. 예: [{"date":"10.22","name":"SOXL","side":"판매","amount":3,"unit":"주","price":134659}]`;
 
@@ -1712,7 +1748,7 @@ function setTossHint() {
   const label = document.getElementById("tossLabel"), hint = document.getElementById("tossHint");
   if (aiServer) {
     label.firstChild.textContent = "캡처 올리기 (AI 인식)";
-    hint.textContent = `토스증권 「주문내역」 화면을 위에서부터 차례로 캡처해서 여러 장을 한 번에 올리면 AI가 읽어서 표로 바꿔 줘요. 캡처는 읽기만 하고 저장하지 않아요. 오늘 ${aiLeft ?? "–"}장 더 읽을 수 있어요.`;
+    hint.textContent = `토스·키움·미래에셋 등 증권사의 「주문내역(체결내역)」 화면을 위에서부터 차례로 캡처해서 여러 장을 한 번에 올리면 AI가 읽어서 표로 바꿔 줘요. 캡처는 읽기만 하고 저장하지 않아요. 오늘 ${aiLeft ?? "–"}장 더 읽을 수 있어요.`;
   } else {
     label.firstChild.textContent = "캡처 올리기 (토스증권)";
     hint.textContent = `토스증권은 「주문내역」 화면을 위에서부터 차례로 캡처해서 여러 장을 한 번에 올리면 돼요. 캡처는 이 브라우저 안에서만 읽고, 무료 글자 인식이라 틀린 곳이 많을 수 있어요.${sbReady && !sbUser ? " 로그인하면 AI가 더 정확하게 읽어요." : ""}`;
@@ -2895,6 +2931,63 @@ function ring(pct, color) {
 }
 const scoreColor = v => v >= 80 ? "var(--good)" : v >= 50 ? "var(--warn)" : "var(--bad)";
 const daysSince = d => dayDiff(d, today());
+// ---------- 첫 화면 빠른 시작: 처음 온 사람이 3초 안에 "이게 뭔지" 알고 바로 내 ETF를 넣게 ----------
+const QUICK_SYMS = ["SOXL", "TQQQ", "TSLL", "NVDL", "BITX", "UPRO", "122630", "233740"];
+function quickHeroHTML() {
+  const max = today(), def = QUICK_SYMS.find(s => LEV_MAP[s]) || Object.keys(LEV_MAP)[0];
+  return `<section class="hero hero-q" aria-labelledby="qTitle">
+      <small>레버리지 ETF 손익 계산기 · 무료</small>
+      <h1 id="qTitle">기초자산은 올랐는데,<br>내 계좌는 왜 마이너스일까?</h1>
+      <p>산 날짜·단가·수량만 넣으면 손익을 <b>기초자산 · 변동성 손실 · 분배금 · 환율</b>로 나눠 보여 드려요. 본전까지 남은 거리도요.</p>
+      <form class="q-form" id="qForm" novalidate>
+        <label class="q-wide">내가 산 ETF<select id="qSym">${levOpts(def, true)}</select></label>
+        <label>매수일<input id="qDate" type="date" min="2015-01-01" max="${max}" required></label>
+        <label>수량<input id="qQty" type="number" inputmode="decimal" min="0" step="any" placeholder="예: 10" required></label>
+        <label class="q-wide">평균 매수 단가<span class="g-in"><input id="qPrice" type="number" inputmode="decimal" min="0" step="any" placeholder="증권사 앱의 평균단가" required><select id="qCur" aria-label="통화"><option value="KRW">원</option><option value="USD">달러</option></select></span></label>
+        <p class="q-msg" id="qMsg" role="alert"></p>
+        <button type="submit" class="primary">손실 원인 보기 →</button>
+      </form>
+      <p class="q-note">회원가입 없이 바로 계산 · 입력한 내용은 이 기기 안에서만 계산해요 · 날짜가 기억 안 나면 대략 넣어도 돼요</p>
+      <div class="q-alt"><button type="button" id="qDemo">입력 없이 예시 보기</button><button type="button" data-go="lev">캡처·파일로 불러오기</button></div>
+    </section>`;
+}
+function quickHint() {
+  const sym = document.getElementById("qSym"), d = document.getElementById("qDate"), pr = document.getElementById("qPrice"), cur = document.getElementById("qCur");
+  if (!sym || !pr) return;
+  const m = LEV_MAP[sym.value]; if (!m) return;
+  if (m.kr) { cur.value = "KRW"; cur.hidden = true; } else cur.hidden = false;
+  const H = levH(sym.value), e = H && H.etf && H.etf[sym.value];
+  if (!e || !d.value) { pr.placeholder = "증권사 앱의 평균단가"; return; }
+  let i = -1; for (let k = H.dates.length - 1; k >= 0; k--) if (H.dates[k] <= d.value && e.c[k]) { i = k; break; }
+  if (i < 0) { pr.placeholder = "증권사 앱의 평균단가"; return; }
+  const usd = cur.value === "USD" && !m.kr, v = usd ? e.c[i] : m.kr ? e.c[i] : e.c[i] * H.fx[i];
+  pr.placeholder = `그날 종가 약 ${usd ? "$" + v.toFixed(2) : Math.round(v).toLocaleString("ko-KR") + "원"}`;
+}
+function bindQuick() {
+  const f = document.getElementById("qForm"); if (!f) return;
+  const sym = document.getElementById("qSym");
+  if (!LEV_MAP[sym.value] || LEV_MAP[sym.value].kr) document.getElementById("qCur").value = "KRW"; else document.getElementById("qCur").value = "USD";
+  sym.addEventListener("change", () => { document.getElementById("qCur").value = LEV_MAP[sym.value] && !LEV_MAP[sym.value].kr ? "USD" : "KRW"; quickHint(); });
+  ["qDate", "qCur"].forEach(id => document.getElementById(id).addEventListener("change", quickHint));
+  quickHint(); if (!levHist) { levLoadHist(); let n = 0; const t = setInterval(() => { if (levHist || ++n > 40 || !document.getElementById("qForm")) { clearInterval(t); quickHint(); } }, 250); }
+  document.getElementById("qDemo").addEventListener("click", () => { const d = document.querySelector("#homeLev .demo"); if (d) d.scrollIntoView({ behavior: "smooth", block: "start" }); track("quick_demo"); });
+  f.addEventListener("submit", e => {
+    e.preventDefault();
+    const msg = document.getElementById("qMsg"), s = sym.value, date = toDate(document.getElementById("qDate").value);
+    const qty = +document.getElementById("qQty").value, price = +document.getElementById("qPrice").value, cur = LEV_MAP[s] && LEV_MAP[s].kr ? "KRW" : document.getElementById("qCur").value;
+    if (!LEV_MAP[s]) { msg.textContent = "ETF를 골라 주세요."; return; }
+    if (!date || date < "2015-01-01" || date > today()) { msg.textContent = "매수일을 2015년 1월 1일부터 오늘 사이로 넣어 주세요."; return; }
+    if (!(qty > 0)) { msg.textContent = "수량을 넣어 주세요."; return; }
+    if (!(price > 0)) { msg.textContent = "평균 매수 단가를 넣어 주세요."; return; }
+    msg.textContent = "";
+    if (levSample || !levState || !Array.isArray(levState.pos)) levState = { pos: [], map: (levState && levState.map) || {} };
+    levState.pos.push({ id: Math.random().toString(36).slice(2, 9), sym: s, date, qty, price, cur });
+    levSave(); track("quick_start", { s });
+    try { localStorage.setItem(WELCOME_KEY, "1"); } catch (_) {}
+    goTab("lev");
+  });
+}
+
 function renderHome() {
   const box = document.getElementById("homeView"); if (!box) return;
   const hist = loadJSON(TRADE_HIST_KEY, []), lastH = hist.at(-1), prevH = hist.at(-2);
@@ -2930,12 +3023,12 @@ function renderHome() {
 
   let firstVisit = false; try { firstVisit = localStorage.getItem(WELCOME_KEY) !== "1"; } catch (_) {}
   box.innerHTML = `${firstVisit && levSample ? `<div class="first" id="firstBar"><span>처음이라면 입력 없이 대표 종목으로 먼저 보세요.</span><button type="button" class="primary" id="firstGo">체험하기</button><button type="button" class="first-x" id="firstX" aria-label="닫기">×</button></div>` : ""}
-    <section class="hero">
+    ${levSample ? quickHeroHTML() : `<section class="hero">
       <small>${today().replace(/-/g, ".")}</small>
-      <h1>${levSample ? "레버리지 ETF, 1배보다 얼마나 벌고 잃었을까" : "내 레버리지 ETF"}</h1>
+      <h1>내 레버리지 ETF</h1>
       <p>${heroLine}</p>
       ${next ? `<button type="button" data-go="${next[2]}">${next[1].split(" (")[0]} →</button>` : ""}
-    </section>
+    </section>`}
 
     <section class="panel h-lev" id="homeLev" aria-label="내 레버리지 ETF 요약"></section>
 
@@ -2953,7 +3046,7 @@ function renderHome() {
     </section>`;
   box.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => goTab(b.dataset.go)));
   renderHomeLev(); levLoadHist();
-  bindInstall();
+  bindInstall(); bindQuick();
   document.getElementById("fbHome").addEventListener("click", openFeedback);
   document.getElementById("welAgain").addEventListener("click", () => openWelcome(true));
   const fb = document.getElementById("firstBar");
@@ -3611,7 +3704,7 @@ function levSampleList() {
 function levSave() { levSample = false; saveJSON(LEV_KEY, levState); }
 function levImportHTML() {
   const a = lastTrade && !lastTrade.isSample ? lastTrade.a : null;
-  const cap = `<label class="file-btn lev-cap">토스 주문내역 불러오기<input type="file" id="levToss" accept="image/*" multiple></label>`;
+  const cap = `<label class="file-btn lev-cap">주문내역 캡처 불러오기<input type="file" id="levToss" accept="image/*" multiple></label>`;
   if (!a || !a.openPos.length) return `<div class="lev-imp-empty">${cap}<p class="fine" style="margin:6px 0 12px">주문내역 캡처를 올리면 매수일과 단가를 읽어 와요.</p></div>`;
   const opts = sel => `<option value="">레버리지 아님</option>${levOpts(sel)}`;
   const rows = a.openPos.map(p => ({ p, sel: levState.map[p.name] ?? levGuess(p.name) }));
@@ -3620,6 +3713,15 @@ function levImportHTML() {
     <p class="fine">이름으로 자동으로 찾았어요. 틀렸거나 못 찾은 종목은 직접 골라 주세요. 매수일별로 따로 계산해요.</p>
     <ul class="lev-imp-list">${rows.map((r, k) => `<li><span>${esc(r.p.name)}<small>${r.p.qty.toLocaleString("ko-KR")}주</small></span><select data-k="${k}" aria-label="${esc(r.p.name)}은 어떤 레버리지 ETF인가요">${opts(r.sel)}</select></li>`).join("")}</ul>
     <button type="button" class="primary" id="levImpBtn">불러오기</button></details>`;
+}
+// 키움·미래에셋처럼 해외 종목 단가를 달러로 보여 주는 증권사: 그날 달러 종가에 가까우면 달러로 봄
+function levGuessCur(sym, date, price) {
+  const m = LEV_MAP[sym], H = levH(sym), e = H && H.etf && H.etf[sym];
+  if (!m || m.kr || !e || !(price > 0)) return "KRW";
+  let i = -1; for (let k = H.dates.length - 1; k >= 0; k--) if (H.dates[k] <= date && e.c[k]) { i = k; break; }
+  if (i < 0) return "KRW";
+  const dUsd = Math.abs(Math.log(price / e.c[i])), dKrw = Math.abs(Math.log(price / (e.c[i] * H.fx[i])));
+  return dUsd < dKrw ? "USD" : "KRW";
 }
 function levImport() {
   const a = lastTrade.a, box = document.getElementById("levImport");
@@ -3630,7 +3732,7 @@ function levImport() {
   levState.pos = levState.pos.filter(x => !names.has(x.src));
   let n = 0;
   picks.filter(x => x.sym).forEach(({ p, sym }) => {
-    (a.openLots[p.name] || []).forEach(l => { levState.pos.push({ id: Math.random().toString(36).slice(2, 9), sym, date: l.date, qty: l.qty, price: l.price, cur: "KRW", src: p.name }); n++; });
+    (a.openLots[p.name] || []).forEach(l => { levState.pos.push({ id: Math.random().toString(36).slice(2, 9), sym, date: l.date, qty: l.qty, price: l.price, cur: levGuessCur(sym, l.date, l.price), src: p.name }); n++; });
   });
   levSave(); renderLev(); track("lev_import", { n });
 }
@@ -3848,12 +3950,13 @@ function levCardHTML(g) {
       ${g.m.kr ? "" : `<div><dt>${g.fx >= 0 ? "환율로 번 돈 (환차익)" : "환율로 잃은 돈 (환차손)"} <small>매수일 ${Math.round(g.ok[0].FX0).toLocaleString("ko-KR")}원 → 지금 ${Math.round(now.FXnow).toLocaleString("ko-KR")}원</small></dt><dd class="num ${g.fx >= 0 ? "pos" : "neg"}">${wonS(g.fx)}</dd></div>`}
       ${g.beU > 0 ? `<div><dt>${g.actual0 >= 0 ? "손실로 바뀌는 선" : "본전까지"} <small>${uName}</small></dt><dd class="num">${levPx(g.sym, g.beU)} <small>${pctS(g.beU / now.Unow - 1)}</small></dd></div>` : ""}
     </dl>
+    ${levSample ? "" : `<div class="lev-brag"><p>${josa(uName, "이가")} <b class="${g.ru >= 0 ? "pos" : "neg"}">${pctS(g.ru)}</b> 움직이는 동안 내 ${josa(g.name, "은는")} <b class="${g.re >= 0 ? "pos" : "neg"}">${pctS(g.re)}</b>${g.decay < -1 ? `, 그중 변동성 손실만 <b class="neg">${won(-g.decay)}</b>` : ""}이에요.</p><button type="button" class="primary" data-share="${g.sym}">${ICON.share}<span>이 결과 이미지로 공유하기</span></button></div>`}
     ${levChart(g)}
     ${levNewsHTML(g)}
     ${g.ok.some(r => r.warn) ? `<p class="note">매수가가 그날 시세와 30% 넘게 달라요. 날짜·단가·통화(원/달러)를 확인해 주세요.</p>` : ""}
     <details class="lev-more" data-sym="${g.sym}"><summary>자세히 · 왜 이만큼일까, 환율, 앞으로의 변동성 손실</summary>
     <p class="lev-px">${uName}${LEV_U[g.m.u].proxy ? `(${LEV_U[g.m.u].proxy})` : ""} <b class="num">${levPx(g.sym, now.Unow)}</b>${now.uLive ? "" : " (기록)"} · ${g.name} <b class="num">${levPx(g.sym, now.Enow)}</b>${now.mode === "est" ? " (추정)" : ""} ${g.m.kr ? "" : `· 환율 <b class="num">${Math.round(now.FXnow).toLocaleString("ko-KR")}원</b>${now.fxLive ? "" : " (기록)"}`}</p>
-    <h3 class="lev-h3">왜 이만큼일까?</h3>
+    <h3 class="lev-h3">왜 이만큼일까? <a class="fine" href="https://qkrwnsghd.github.io/portfit/method/" target="_blank" rel="noopener" style="font-weight:500">계산 방법 보기</a></h3>
     ${levBar(`${uName} 1배 몫`, g.one, max, "", `${uName} ${pctS(g.ru)}${inv ? " (반대로)" : ""}`)}
     ${levBar(levTxt, g.lev, max, "strong")}
     <div class="lev-sub">
@@ -4177,7 +4280,7 @@ function renderPlus() {
         <div class="btns"><button type="button" class="primary" id="plusReport"${real && levHist ? "" : " disabled"}>리포트 만들기</button></div>
         ${real ? "" : `<p class="fine">내 레버리지 ETF를 넣으면 만들 수 있어요.</p>`}</div>
       <div class="plus-item"><h3>🗂 계좌별로 보기</h3>${plusAcctHTML()}</div>
-      <div class="plus-item"><h3>📥 거래내역 파일로 불러오기</h3><p class="fine">키움·미래에셋·한국투자 등 증권사 거래내역을 CSV로 저장해서 올리면, 레버리지 ETF 매수 기록을 찾아 한 번에 넣어요. 토스증권은 위쪽 '토스 주문내역 불러오기'로 캡처를 올리면 돼요. 파일은 이 기기 안에서만 읽어요.</p>
+      <div class="plus-item"><h3>📥 거래내역 파일로 불러오기</h3><p class="fine">키움·미래에셋·한국투자 등 증권사 거래내역을 CSV로 저장해서 올리면, 레버리지 ETF 매수 기록을 찾아 한 번에 넣어요. 캡처가 편하면 위쪽 '주문내역 캡처 불러오기'를 쓰세요. 파일은 이 기기 안에서만 읽어요.</p>
         <div class="btns"><label class="file-btn">거래내역 파일 올리기 (.csv)<input type="file" id="plusCsv" accept=".csv,.txt,text/csv"></label></div></div>
       <div class="plus-item"><h3>🔔 내 규칙 알림 · 아침 요약</h3><p class="fine">내가 정한 익절·손절가, 최고가 대비 하락에 닿으면 폰으로 알려요. 매일 아침 내 레버리지 ETF 요약도 받을 수 있어요.</p>
         <div class="btns"><button type="button" id="plusAlert">규칙 알림 열기</button></div></div>
@@ -4294,7 +4397,7 @@ function renderLevResults() {
     ${ok.some(g => !g.m.kr) ? srcRow("원·달러 환율", `${fmt(ok.find(g => !g.m.kr).now.FXnow, 2)}원`, ok.find(g => !g.m.kr).now.src.fx) : ""}
     </tbody></table></div>
     <p class="fine">토스와 다를 수 있는 이유: ① 토스 주간거래(낮 시간) 가격은 야후에 없어서, 장이 닫힌 동안 코인 ETF는 추정가를 써요. ② 토스는 자체 환율(환전 수수료 포함)을 써서 원화 금액이 조금 달라요. ③ 국내 시세는 네이버 증권 실시간을 먼저 쓰고, 안 되면 야후(약 20분 지연)를 써요. ④ 매수 순간의 기초자산 가격은 그날 종가로 거꾸로 추정해요.</p></details>` : "";
-  box.innerHTML = chips + `<p class="al-msg" id="levShareMsg" role="status" style="margin:0 0 10px" hidden></p>${levSample ? `<p class="example-note" style="margin:0 0 10px">예시: ${H.dates[Math.max(0, H.dates.length - 61)]}에 BITX 10주를 그날 종가로 샀다고 가정했어요.</p>` : ""}
+  box.innerHTML = levInstallHTML() + chips + `<p class="al-msg" id="levShareMsg" role="status" style="margin:0 0 10px" hidden></p>${levSample ? `<p class="example-note" style="margin:0 0 10px">예시: ${H.dates[Math.max(0, H.dates.length - 61)]}에 BITX 10주를 그날 종가로 샀다고 가정했어요.</p>` : ""}
     ${total}${groups.map(levCardHTML).join("")}${srcHTML}
     <p class="fine">${t.toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", second: "2-digit" })} 기준 · ${anyLive ? "미국 장이 열려 있는 동안은 ETF 가격을 실시간(야후 파이낸스)으로 받아요. " : ""}${anyEst ? "미국 장이 닫힌 동안 코인 레버리지 ETF는 마지막 거래 가격에 코인이 그 뒤 움직인 만큼 × 배율을 곱해 <b>추정</b>했어요. 토스증권 주간거래 가격과는 다를 수 있어요. " : ""}${levLive.err === "edge" ? "실시간 ETF 시세 서버에 연결하지 못해 마지막 종가를 썼어요. " : ""}${ok.some(g => LEV_U[g.m.u].crypto) ? `코인 시세는 ${Object.values(levLive.crypto)[0] ? esc(Object.values(levLive.crypto)[0].src) : "거래소"}, ` : ""}지난 시세는 야후 파이낸스(${H.asof}까지)예요.
     <label class="lev-amt"><input type="checkbox" id="levShareAmt"${levShareAmt ? " checked" : ""}> 📷 공유 이미지에 금액(원)도 넣기</label><br>
@@ -4307,6 +4410,20 @@ function renderLevResults() {
   const amtBox = document.getElementById("levShareAmt");
   if (amtBox) amtBox.addEventListener("change", () => { levShareAmt = amtBox.checked; try { localStorage.setItem(LEV_SHARE_AMT, JSON.stringify(levShareAmt)); } catch (_) {} });
   renderPlus();
+  const li = document.getElementById("levInstall");
+  if (li) {
+    const ib = document.getElementById("liBtn"); if (ib) ib.addEventListener("click", async () => { if (!installEvt) return; track("install_click", { w: "lev" }); installEvt.prompt(); try { await installEvt.userChoice; } catch (_) {} installEvt = null; renderLevResults(); });
+    document.getElementById("liHide").addEventListener("click", () => { try { localStorage.setItem(INSTALL_HIDE, "1"); } catch (_) {} li.remove(); });
+  }
+}
+function levInstallHTML() {
+  if (levSample || !ON_SITE || IS_STANDALONE) return "";
+  let hide = false; try { hide = localStorage.getItem(INSTALL_HIDE) === "1"; } catch (_) {}
+  const mobile = IS_IOS || /android/i.test(navigator.userAgent);
+  if (hide || (!installEvt && !mobile)) return "";
+  const how = installEvt ? `<button type="button" class="primary" id="liBtn">홈 화면에 추가하기</button>`
+    : IS_IOS ? `<p class="fine" style="margin:0">사파리 아래쪽 <b>공유 버튼</b> → <b>「홈 화면에 추가」</b>를 누르세요.</p>` : `<p class="fine" style="margin:0">크롬 <b>⋮</b> → <b>「홈 화면에 추가」</b>를 누르세요.</p>`;
+  return `<section class="panel lev-install" id="levInstall"><img src="icon-192.png" alt="" width="44" height="44"><div><h2>내일 아침에도 바로 확인하세요</h2><p class="sub">홈 화면에 추가하면 앱처럼 열려서, 매일 바뀌는 내 손익을 한 번에 볼 수 있어요.</p><div class="btns">${how}<button type="button" class="link-btn" id="liHide">다음에 할게요</button></div></div></section>`;
 }
 
 // ---------- 규칙 알림: 내가 정한 목표가·손절가에 닿으면 폰으로 알림 ----------
@@ -4518,6 +4635,8 @@ function showTab(name) {
     document.getElementById(`view-${k}`).hidden = t !== k;
     document.getElementById(`tab-${k}`).setAttribute("aria-selected", String(t === k));
   });
+  const tt = document.getElementById("tab-tools"); if (tt) tt.setAttribute("aria-selected", String(["etf", "trades", "goal"].includes(t)));
+  closeTools();
   if (t === "goal") renderGoal();
   if (t === "home") renderHome();
   if (t === "lev") { renderLev(); levLoadHist(); alInit(); renderReport(); }
@@ -4526,6 +4645,24 @@ function showTab(name) {
 }
 function goTab(name) { showTab(name); try { history.replaceState(null, "", "#" + name); } catch (_) {} window.scrollTo({ top: 0 }); }
 document.getElementById("tab-home").addEventListener("click", () => goTab("home"));
+// 도구 메뉴: 덜 쓰는 기능(습관·ETF 검진·목표)을 하나로 묶어 레버리지 계산이 먼저 보이게
+function closeTools() { const m = document.getElementById("toolsMenu"), b = document.getElementById("tab-tools"); if (m) m.hidden = true; if (b) b.setAttribute("aria-expanded", "false"); }
+(() => {
+  const b = document.getElementById("tab-tools"), m = document.getElementById("toolsMenu"); if (!b || !m) return;
+  b.addEventListener("click", e => {
+    e.stopPropagation();
+    if (!m.hidden) { closeTools(); return; }
+    m.hidden = false; b.setAttribute("aria-expanded", "true");
+    const r = b.getBoundingClientRect(), w = m.offsetWidth;
+    m.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.right - w)) + "px";
+    if (r.top > innerHeight / 2) { m.style.top = ""; m.style.bottom = (innerHeight - r.top + 8) + "px"; } else { m.style.bottom = ""; m.style.top = (r.bottom + 8) + "px"; }
+    const f = m.querySelector("button"); if (f) f.focus();
+    track("tools_menu");
+  });
+  m.querySelectorAll("[data-tool-go]").forEach(x => x.addEventListener("click", () => { closeTools(); goTab(x.dataset.toolGo); }));
+  document.addEventListener("click", e => { if (!m.hidden && !m.contains(e.target)) closeTools(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !m.hidden) { closeTools(); b.focus(); } });
+})();
 document.getElementById("tab-goal").addEventListener("click", () => { showTab("goal"); try { history.replaceState(null, "", "#goal"); } catch (_) {} });
 document.getElementById("tab-etf").addEventListener("click", () => { showTab("etf"); try { history.replaceState(null, "", "#etf"); } catch (_) {} });
 document.getElementById("tab-trades").addEventListener("click", () => { showTab("trades"); try { history.replaceState(null, "", "#trades"); } catch (_) {} });

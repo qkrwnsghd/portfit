@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>포트핏 계산 방법 · 만든 사람</title>
+<meta name="description" content="포트핏이 레버리지 ETF 손익을 기초자산·변동성 손실·분배금·환율로 나누는 방법, 데이터 출처와 갱신 시각, 만든 사람을 소개해요.">
+<link rel="canonical" href="https://qkrwnsghd.github.io/portfit/method/">
+<link rel="icon" href="../icon-192.png">
+<meta name="theme-color" content="#0B1230">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap">
+<style>
+:root { --bg: #F1F3F8; --surface: #FFFFFF; --ink: #141B33; --muted: #5B6584; --line: #E0E4EF; --soft: #F2F4FA; --accent: #087F71; --accent-soft: #E1F6F2; color-scheme: light; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #060A18; --surface: #0E1530; --ink: #E7ECFF; --muted: #9AA5C8; --line: #222C52; --soft: #151D3C; --accent: #3CF2D0; --accent-soft: #0E2D36; color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif; font-size: 15px; line-height: 1.75; padding: 20px max(16px, env(safe-area-inset-left, 0px)) 56px; }
+.wrap { max-width: 760px; margin: 0 auto; display: grid; gap: 16px; }
+a { color: var(--accent); }
+.top { display: flex; align-items: center; gap: 12px; }
+.logo { width: 40px; height: 40px; border-radius: 10px; background: #0B1230 url("../icon-192.png") center / cover no-repeat; display: block; }
+.top b { font-size: 17px; }
+.top a.back { margin-left: auto; font-size: 14px; font-weight: 600; text-decoration: none; background: var(--accent-soft); padding: 7px 14px; border-radius: 999px; }
+h1 { font-size: clamp(22px, 4vw, 28px); line-height: 1.3; margin: 8px 0 0; }
+.lead { margin: 0; color: var(--muted); }
+section { background: var(--surface); border-radius: 20px; padding: 22px; border: 1px solid transparent; }
+@media (prefers-color-scheme: dark) { section { border-color: var(--line); } }
+h2 { font-size: 17px; margin: 0 0 8px; }
+p { margin: 0 0 8px; }
+ul { margin: 0 0 8px; padding-left: 20px; }
+li { margin: 3px 0; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 4px 0 8px; }
+th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 12.5px; color: var(--muted); font-weight: 600; }
+.box { background: var(--soft); border-radius: 14px; padding: 12px 14px; font-size: 14px; }
+.no { color: var(--muted); }
+.fine { font-size: 13px; color: var(--muted); }
+.scroll { overflow-x: auto; }
+.wrap > *, section { min-width: 0; }
+.eq { max-width: 100%; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 13.5px; background: var(--soft); border-radius: 12px; padding: 12px 14px; line-height: 1.7; overflow-x: auto; white-space: pre; }
+.pos { color: #D92D20; } .neg { color: #2563EB; }
+@media (prefers-color-scheme: dark) { .pos { color: #FF6B6B; } .neg { color: #5B9BFF; } }
+td.r, th.r { text-align: right; white-space: nowrap; }
+.me { display: flex; gap: 14px; align-items: flex-start; }
+.me .logo { flex: 0 0 auto; width: 52px; height: 52px; border-radius: 14px; }
+</style>
+<!-- pv:start 방문 통계 (stats/ 화면에서 봄). 익명 번호·연 페이지·들어온 경로·기기 종류만 기록. 같은 코드: index.html, about/index.html, privacy.html, terms.html, make_pages.py -->
+<script>
+(function () {
+  try {
+    var w = window, n = navigator, L = localStorage, S = sessionStorage, ua = n.userAgent || "", loc = location;
+    if (!/\.github\.io$/.test(loc.hostname)) return;                                   // 미리보기·내 컴퓨터에서는 기록 안 함
+    if (n.doNotTrack === "1" || w.doNotTrack === "1" || L.getItem("portfit-notrack-v1") === "1") return;   // 추적 안 함 · 운영자 기기
+    if (n.webdriver || /bot|crawl|spider|slurp|headless|lighthouse|scrap|preview|facebookexternalhit/i.test(ua)) return;
+    var K = "portfit-anon-v1", a = L.getItem(K), fresh = !a;
+    if (!a) { a = w.crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2); L.setItem(K, a); }
+    var path = function (s) { return s.replace(/^\/portfit/, "").replace(/index\.html$/, "") || "/"; };
+    var p = path(loc.pathname), q = new URLSearchParams(loc.search), m = { p: p }, ref = document.referrer;
+    if (ref) { try { var R = new URL(ref); m.r = R.hostname === loc.hostname ? "@" + path(R.pathname) : R.hostname.replace(/^www\./, ""); } catch (e) {} }
+    var ia = /KAKAOTALK/i.test(ua) ? "kakao" : /NAVER\(inapp|NAVER\//.test(ua) ? "naver" : /Instagram/.test(ua) ? "instagram" : /FBAN|FBAV|FB_IAB/.test(ua) ? "facebook"
+      : /Barcelona|Threads/.test(ua) ? "threads" : /\bLine\//.test(ua) ? "line" : /DaumApps/.test(ua) ? "daum" : /BAND\//.test(ua) ? "band" : /everytime/i.test(ua) ? "everytime" : /Twitter/.test(ua) ? "x" : "";
+    if (ia) m.ia = ia;
+    var u = q.get("utm_source") || q.get("from"); if (u) m.u = u.slice(0, 40);
+    var ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && n.maxTouchPoints > 1);
+    m.os = ios ? "ios" : /Android/.test(ua) ? "android" : /Windows/.test(ua) ? "win" : /Macintosh/.test(ua) ? "mac" : /CrOS/.test(ua) ? "chromeos" : /Linux/.test(ua) ? "linux" : "other";
+    m.b = ia ? "inapp" : /SamsungBrowser/.test(ua) ? "samsung" : /Whale/.test(ua) ? "whale" : /Edg[A\/]|EdgiOS/.test(ua) ? "edge" : /Firefox|FxiOS/.test(ua) ? "firefox" : /CriOS|Chrome/.test(ua) ? "chrome" : /Safari/.test(ua) ? "safari" : "other";
+    m.m = ios || /Mobi|Android/.test(ua) ? 1 : 0;
+    m.sa = (w.matchMedia && matchMedia("(display-mode: standalone)").matches) || n.standalone === true ? 1 : 0;
+    if (fresh) m.n = 1;
+    if (p === "/") { var t = loc.hash.slice(1), e = q.get("etf"); if (/^(home|etf|trades|lev|goal)$/.test(t)) m.t = t; if (e) m.e = e.slice(0, 12).toUpperCase(); }
+    var rows = []; try { rows = JSON.parse(S.getItem("portfit-pv-q") || "[]"); } catch (e) {}
+    rows.push({ anon_id: a, event: "pv", meta: m });
+    if (/^\/etf\//.test(p)) { S.setItem("portfit-pv-q", JSON.stringify(rows.slice(-5))); return; }   // ETF 페이지는 곧 앱으로 넘어가니 앱에서 같이 보냄
+    S.removeItem("portfit-pv-q");
+    fetch("https://qrtzhjleopsimxcekbgo.supabase.co/rest/v1/events", {
+      method: "POST", body: JSON.stringify(rows),
+      headers: { apikey: "sb_publishable_LwX5Sxi2L32sFcFPHZ4nUg_RNnqtENW", "Content-Type": "application/json", Prefer: "return=minimal" }
+    }).catch(function () {});
+  } catch (e) {}
+})();
+</script>
+<!-- pv:end -->
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="logo" href="../" aria-label="포트핏 홈으로"></a>
+    <b>포트핏</b>
+    <a class="back" href="../">← 포트핏으로</a>
+  </div>
+
+  <div>
+    <h1>포트핏은 이렇게 계산해요</h1>
+    <p class="lead">레버리지 ETF의 지금 손익을 <b>기초자산 1배 몫 · 배율만큼 더해진 몫 · 변동성 손실 · 분배금 · 환율</b>로 나눠요. 다섯 조각을 더하면 증권사 앱에 보이는 평가손익과 맞아요(수수료·세금 제외).</p>
+  </div>
+
+  <section>
+    <h2>1. 손익을 다섯 조각으로 나눠요</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>조각</th><th>뜻</th><th>계산</th></tr></thead>
+      <tbody>
+        <tr><td><b>기초자산 1배 몫</b></td><td>같은 돈으로 기초자산(예: SOXX)을 1배로 샀다면 생겼을 손익</td><td>매수금액 × 기초자산 수익률</td></tr>
+        <tr><td><b>배율만큼 더해진 몫</b></td><td>기간 수익률을 정확히 2배·3배 했다면 1배보다 더 생겼을(잃었을) 손익</td><td>매수금액 × (배율 × 기초자산 수익률) − 1배 몫</td></tr>
+        <tr><td><b>변동성 손실</b></td><td>매일 배율을 다시 맞추는 구조, 보수·선물 비용 때문에 정확히 배율만큼과 달라진 차이</td><td>실제 ETF 손익 + 분배금 − 정확히 배율만큼의 손익</td></tr>
+        <tr><td><b>분배금</b></td><td>분배금을 주는 날 ETF 가격에서 빠진 만큼. 대신 그 돈은 현금으로 받아요 (세전 추정)</td><td>수량 × 주당 분배금 (해외 ETF는 원화로 환산)</td></tr>
+        <tr><td><b>환율</b> (해외 ETF)</td><td>ETF 가격이 그대로여도 환율이 오르면 이익, 내리면 손실</td><td>수량 × 지금 ETF 가격 × (지금 환율 − 매수일 환율)</td></tr>
+      </tbody>
+    </table></div>
+    <p class="fine">기초자산 수익률에는 기초자산의 분배금도 다시 투자한 것으로 넣어요(총수익). 손실이 아무리 커도 투자금보다 더 잃지는 않으니, ‘정확히 배율만큼’도 −100%를 넘지 않게 계산해요.</p>
+  </section>
+
+  <section>
+    <h2>2. 변동성 손실은 왜 생길까요?</h2>
+    <p>레버리지 ETF는 <b>하루</b> 수익률의 2배·3배를 따라가요. 그래서 오르내림이 반복되면, 기초자산이 제자리여도 ETF는 줄어들어요.</p>
+    <div class="eq">하루는 +10%, 다음 날은 −10%가 된 경우
+기초자산 (1배)  100 → 110 → 99    : −1%
+레버리지 (3배)  100 → 130 → 91    : −9%
+정확히 3배였다면 −1% × 3 = −3%   → 차이 −6%p가 변동성 손실</div>
+    <p class="fine" style="margin-top:8px">오르내림이 크고 오래 들고 있을수록 이 차이가 커져요. 반대로 한 방향으로 꾸준히 움직이면 오히려 배율보다 더 벌 수도 있어요(포트핏은 이때 ‘추세 이득’으로 보여 드려요).</p>
+  </section>
+
+  <section>
+    <h2>3. 예시로 보기</h2>
+    <p>SOXL(미국 반도체 3배) 30주를 2026년 2월 25일에 1주 $71.86에 샀다고 가정하고, 2026년 12월 18일 종가로 계산한 결과예요. 이 기간 기초자산 SOXX는 <b class="pos">+21.7%</b> 올랐지만 SOXL은 <b class="neg">−37.0%</b>였어요. 3배라면 +65%였어야 하는데 말이에요.</p>
+    <div class="scroll"><table>
+      <thead><tr><th>조각</th><th class="r">금액</th></tr></thead>
+      <tbody>
+        <tr><td>기초자산 1배 몫</td><td class="r pos">+672,180원</td></tr>
+        <tr><td>정확히 3배였다면 더해진 몫</td><td class="r pos">+1,344,360원</td></tr>
+        <tr><td><b>변동성 손실</b></td><td class="r neg"><b>−3,161,203원</b></td></tr>
+        <tr><td>분배금으로 가격에서 빠진 몫</td><td class="r neg">−4,018원</td></tr>
+        <tr><td>환율 (약 1,440원 → 1,338.8원)</td><td class="r neg">−137,426원</td></tr>
+        <tr><td><b>합계 = 지금 손익</b></td><td class="r neg"><b>−1,286,106원</b></td></tr>
+      </tbody>
+    </table></div>
+    <p class="fine">분배금 4,018원은 가격에서는 빠졌지만 계좌에 현금으로 들어왔어요(세전 추정). 실제 시세에 가상의 매수 기록을 넣어 포트핏 화면과 같은 계산으로 구했고, 원 단위는 반올림했어요.</p>
+  </section>
+
+  <section>
+    <h2>4. 본전까지 남은 거리</h2>
+    <p>“기초자산이 지금부터 <b>곧장</b> 그 가격까지 간다면” 레버리지 ETF가 매수 단가로 돌아오는 기초자산 가격을 계산해요. 실제로는 오르내리며 가기 때문에 보통 그보다 더 올라야 해요. 참고용 거리로만 봐 주세요.</p>
+  </section>
+
+  <section>
+    <h2>5. 데이터 출처와 갱신 시각</h2>
+    <ul>
+      <li><b>시세:</b> 미국 ETF·환율은 야후 파이낸스, 국내 ETF는 네이버 증권 등 공개된 시세를 써요. 2015년 1월부터의 기록을 갖고 있어요.</li>
+      <li><b>갱신:</b> 국내 장 마감 뒤(오후 4시 무렵)와 미국 장 마감 뒤(아침 7시 무렵) 자동으로 갱신해요. 서버 사정으로 몇 시간 늦어질 때가 있어요. 장중에는 아직 확정되지 않은 가격을 종가로 저장하지 않아요.</li>
+      <li><b>분배금:</b> 배당을 반영한 가격(수정 종가)에서 거꾸로 계산한 세전 추정값이에요.</li>
+      <li><b>매수 환율:</b> 매수일의 시장 환율이에요. 증권사가 실제로 적용한 환율과 조금 다를 수 있어요. 레버리지 탭에서 지금 환율을 내 증권사 환율로 맞출 수 있어요.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>6. 알아 두면 좋은 한계</h2>
+    <ul>
+      <li>수수료와 세금은 빼고 계산해요.</li>
+      <li>2015년보다 전에 산 기록은 계산하지 못해요.</li>
+      <li>공개 시세가 늦거나 틀리면 결과도 달라질 수 있어요. 이상한 숫자가 보이면 앱의 ‘의견 보내기’로 알려 주세요.</li>
+      <li>포트핏은 이미 산 것의 결과를 설명할 뿐, 특정 종목을 사거나 팔라고 권하지 않아요. 투자 판단과 책임은 이용자에게 있어요.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>7. 만든 사람</h2>
+    <div class="me">
+      <span class="logo" aria-hidden="true"></span>
+      <div>
+        <p><b>박준홍</b> · 한림대학교 경영학과, 금융재무학과 복수전공</p>
+        <p>반도체 3배 레버리지 ETF를 사면서 기초 ETF 가격까지 적어 두었는데, 기초 ETF가 올라도 계좌는 돌아오지 않았어요. 증권사 앱에는 “−40%”만 보였고, 내 계좌에서 변동성 손실이 얼마인지, 얼마나 더 올라야 본전인지 알 방법이 없었어요. 그래서 직접 만들었어요.</p>
+        <p class="fine">문의: <a href="mailto:human30709@naver.com">human30709@naver.com</a> · 개발에 AI 코딩 도구를 함께 썼어요.</p>
+      </div>
+    </div>
+  </section>
+
+  <p class="fine" style="text-align:center"><a href="../">포트핏 열기</a> · <a href="../about/">서비스 소개</a> · <a href="../terms.html">이용약관</a> · <a href="../privacy.html">개인정보처리방침</a></p>
+</div>
+</body>
+</html>
