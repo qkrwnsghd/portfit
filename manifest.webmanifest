@@ -1,7 +1,8 @@
 {
+  "id": "./",
   "name": "포트핏 · 레버리지 손익 계산기",
   "short_name": "포트핏",
-  "description": "레버리지 ETF, 1배보다 얼마나 더 벌고 잃었을까. 음의 복리 계산과 익절·손절 규칙 알림.",
+  "description": "레버리지 ETF 손익을 기초자산·변동성 손실·분배금·환율로 나눠 보여 주는 계산기. 본전까지 남은 거리와 규칙 알림.",
   "lang": "ko",
   "start_url": "./",
   "scope": "./",
@@ -25,5 +26,10 @@
       "type": "image/png",
       "purpose": "maskable"
     }
+  ],
+  "orientation": "portrait",
+  "categories": [
+    "finance",
+    "utilities"
   ]
 }

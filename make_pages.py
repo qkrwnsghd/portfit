@@ -137,7 +137,7 @@ def page(sym, name, uko, L, s):
 
 def main():
     H = json.load(open(os.path.join(HERE, "lev_hist.json"), encoding="utf-8"))
-    urls = [SITE, SITE + "about/", SITE + "method/"]   # 앱, 소개 페이지, 계산 방법
+    urls = [SITE, SITE + "about/", SITE + "method/", SITE + "delete-account/"]   # 앱, 소개, 계산 방법, 계정 삭제
     n = 0
     names = {}   # stats/ 화면이 ETF 이름을 보여줄 때 씀
     for grp in [H, H.get("kr")]:

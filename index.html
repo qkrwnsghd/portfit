@@ -759,6 +759,14 @@ footer a { color: var(--accent); }
 .lev-install h2 { font-size: 16px; margin: 0 0 4px; }
 .lev-install .sub { margin: 0 0 6px; }
 @media (max-width: 420px) { .q-form { grid-template-columns: 1fr 1fr; gap: 8px; } }
+.ptr { position: fixed; top: calc(env(safe-area-inset-top, 0px) - 36px); left: 50%; z-index: 90; width: 34px; height: 34px; border-radius: 50%; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 4px 14px rgba(0,0,0,.25); transform: translate(-50%, 0); opacity: 0; transition: opacity .15s; pointer-events: none; display: grid; place-items: center; }
+.ptr.on { opacity: 1; transition: none; }
+.ptr i { width: 14px; height: 14px; border: 2px solid var(--muted); border-top-color: transparent; border-radius: 50%; }
+.ptr.ready i { border-color: var(--accent); border-top-color: transparent; }
+.ptr.spin { transform: translate(-50%, 64px) !important; }
+.ptr.spin i { animation: ptrspin .7s linear infinite; }
+@keyframes ptrspin { to { transform: rotate(360deg); } }
+.net-bar { position: sticky; top: 0; z-index: 95; padding: calc(env(safe-area-inset-top, 0px) + 8px) 16px 8px; text-align: center; font-size: 13px; font-weight: 600; background: #7A2E0E; color: #FFF4EC; }
 </style>
 
 <div class="wrap">
@@ -775,7 +783,7 @@ footer a { color: var(--accent); }
     <button type="button" class="tab" role="tab" id="tab-trades" hidden aria-controls="view-trades" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2-6 4 12 2-6h6"/></svg><span>습관</span></button>
     <button type="button" class="tab" role="tab" id="tab-etf" hidden aria-controls="view-etf" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v9h9"/></svg><span>ETF 검진</span></button>
     <button type="button" class="tab" role="tab" id="tab-goal" hidden aria-controls="view-goal" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h12l-2.5 4L17 12H5"/></svg><span>목표</span></button>
-    <button type="button" class="tab" id="tab-tools" aria-haspopup="menu" aria-expanded="false" aria-selected="false" aria-controls="toolsMenu"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg><span>도구</span></button>
+    <button type="button" class="tab" id="tab-tools" role="tab" aria-haspopup="menu" aria-expanded="false" aria-selected="false" aria-controls="toolsMenu"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg><span>도구</span></button>
   </nav>
   <div class="tools-menu" id="toolsMenu" role="menu" aria-label="다른 도구" hidden>
     <button type="button" role="menuitem" data-tool-go="trades"><b>매매 습관 진단</b><small>거래내역으로 물타기·손실 버티기 진단</small></button>
@@ -2612,12 +2620,14 @@ const PRICE_KEY = "portfit-prices-v1";
 const LEV_KEY = "portfit-lev-v1";            // 레버리지 탭에 넣은 ETF 목록
 const LEV_FX_KEY = "portfit-lev-fx-v1";      // 토스 화면의 환율을 직접 넣었을 때 (이 기기에만 저장)
 let priceFeed = { asof: null, prices: {} };
-(async () => {
+// 첫 화면에 필요 없는 데이터는 화면이 다 뜬 뒤 한가할 때 받음 (첫 화면을 빠르게)
+function whenIdle(fn) { const go = () => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 2500 }) : setTimeout(fn, 600)); document.readyState === "complete" ? go() : addEventListener("load", go, { once: true }); }
+whenIdle(async () => {
   try {
     const r = await fetch("prices.json", { cache: "no-store" });
     if (r.ok) { const j = await r.json(); if (j && j.prices) { priceFeed = j; const el = document.getElementById("pricesAsof"); if (el && j.asof) el.textContent = j.asof; if (lastTrade) renderOpen(); } }
   } catch (_) {}
-})();
+});
 function renderOpen() {
   const box = document.getElementById("openPanel"); if (!box || !lastTrade) return;
   const a = lastTrade.a, manual = loadJSON(PRICE_KEY, {});
@@ -2838,6 +2848,7 @@ async function initAccount() {
     if (del.dataset.armed !== "1") { del.dataset.armed = "1"; del.textContent = "정말 탈퇴할까요? 한 번 더 누르면 탈퇴돼요"; return; }
     acctStatus("탈퇴하는 중…");
     clearTimeout(syncTimer);
+    for (const t of ["alert_rules", "push_subs", "alert_prefs"]) { try { await sb.from(t).delete().eq("user_id", sbUser.id); } catch (_) {} }   // 알림 기록도 같이 지움(서버 함수가 옛 버전이어도 남지 않게)
     const { data, error } = await sb.functions.invoke("delete-account", { body: { confirm: true } });
     if (error || !data || !data.ok) { acctStatus("탈퇴를 처리하지 못했어요. 잠시 뒤 다시 하거나 개인정보처리방침의 이메일로 요청해 주세요.", true); del.dataset.armed = ""; del.textContent = "회원 탈퇴"; return; }
     try { await sb.auth.signOut({ scope: "local" }); } catch (_) {}
@@ -2907,7 +2918,7 @@ function installHTML() {
     : `<ol class="install-steps"><li>크롬 오른쪽 위 <b>점 세 개(⋮)</b>를 누르세요.</li><li><b>「홈 화면에 추가」</b> 또는 <b>「앱 설치」</b>를 누르세요.</li></ol>`;
   return `
     <section class="panel install" aria-labelledby="install-title">
-      <img src="icon-192.png" alt="" width="52" height="52">
+      <img src="icon-104.png" alt="" width="52" height="52">
       <div>
         <h2 id="install-title">포트핏을 앱처럼 쓰세요</h2>
         <p class="sub">홈 화면에 추가하면 주소창 없이 바로 열리고, 매달 기록하러 오기도 쉬워요.</p>
@@ -3570,7 +3581,7 @@ async function levLoadHist() {
     setTimeout(renderReport, 0);
     const la = document.getElementById("levAsof"); if (la) la.textContent = `미국 ${j.asof}${j.kr ? ` · 국내 ${j.kr.asof}` : ""}`;
     setTimeout(() => levRefresh(true), 0);
-  } catch (e) { levHistErr = "시세 기록(lev_hist.json)을 아직 못 받았어요. GitHub 자동 수집이 한 번 돌고 나면 나와요."; }
+  } catch (e) { levHistErr = navigator.onLine === false ? "인터넷이 끊겨서 시세를 못 받았어요. 연결되면 자동으로 다시 받아요." : "시세를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요."; track("hist_fail", { m: String(e && e.message || e).slice(0, 40) }); }
   renderLev(); renderHomeLev();
 }
 
@@ -4369,7 +4380,12 @@ function openMonthlyReport() {
 function renderLevResults() {
   renderHomeLev();
   const box = document.getElementById("levResults"); if (!box || document.getElementById("view-lev").hidden) return;
-  if (!levHist) { box.innerHTML = `<section class="panel"><p class="sub" style="margin:0">${levHistErr && levHistErr !== "loading" ? esc(levHistErr) : "시세 기록을 불러오는 중이에요…"}</p></section>`; return; }
+  if (!levHist) {
+    const failed = levHistErr && levHistErr !== "loading";
+    box.innerHTML = `<section class="panel"><p class="sub" style="margin:0">${failed ? esc(levHistErr) : "시세 기록을 불러오는 중이에요…"}</p>${failed ? `<div class="btns"><button type="button" id="levRetry">다시 시도</button></div>` : ""}</section>`;
+    const rb = document.getElementById("levRetry"); if (rb) rb.onclick = () => { levHistErr = null; levLoadHist(); };
+    return;
+  }
   const accts = levSample ? [] : levAcctNames(true);
   if (levAcct && !accts.includes(levAcct)) levAcct = "";
   const chips = accts.length >= 2 ? `<div class="acct-chips" role="group" aria-label="계좌별로 보기"><button type="button" data-acct="" aria-pressed="${!levAcct}">전체</button>${accts.map(a => `<button type="button" data-acct="${esc(a)}" aria-pressed="${levAcct === a}">${esc(a)}</button>`).join("")}</div>` : "";
@@ -4423,7 +4439,7 @@ function levInstallHTML() {
   if (hide || (!installEvt && !mobile)) return "";
   const how = installEvt ? `<button type="button" class="primary" id="liBtn">홈 화면에 추가하기</button>`
     : IS_IOS ? `<p class="fine" style="margin:0">사파리 아래쪽 <b>공유 버튼</b> → <b>「홈 화면에 추가」</b>를 누르세요.</p>` : `<p class="fine" style="margin:0">크롬 <b>⋮</b> → <b>「홈 화면에 추가」</b>를 누르세요.</p>`;
-  return `<section class="panel lev-install" id="levInstall"><img src="icon-192.png" alt="" width="44" height="44"><div><h2>내일 아침에도 바로 확인하세요</h2><p class="sub">홈 화면에 추가하면 앱처럼 열려서, 매일 바뀌는 내 손익을 한 번에 볼 수 있어요.</p><div class="btns">${how}<button type="button" class="link-btn" id="liHide">다음에 할게요</button></div></div></section>`;
+  return `<section class="panel lev-install" id="levInstall"><img src="icon-104.png" alt="" width="44" height="44"><div><h2>내일 아침에도 바로 확인하세요</h2><p class="sub">홈 화면에 추가하면 앱처럼 열려서, 매일 바뀌는 내 손익을 한 번에 볼 수 있어요.</p><div class="btns">${how}<button type="button" class="link-btn" id="liHide">다음에 할게요</button></div></div></section>`;
 }
 
 // ---------- 규칙 알림: 내가 정한 목표가·손절가에 닿으면 폰으로 알림 ----------
@@ -4643,7 +4659,9 @@ function showTab(name) {
   levLoop(t === "lev" || (t === "home" && !levSample));
   track("tab_" + t);
 }
-function goTab(name) { showTab(name); try { history.replaceState(null, "", "#" + name); } catch (_) {} window.scrollTo({ top: 0 }); }
+// 탭 이동을 방문 기록에 남겨서 안드로이드 '뒤로' 버튼이 이전 탭으로 돌아가게 함 (같은 탭이면 기록을 늘리지 않음)
+function navHash(name) { try { if (location.hash.slice(1) === name) history.replaceState(history.state, "", "#" + name); else history.pushState(null, "", "#" + name); } catch (_) {} }
+function goTab(name) { showTab(name); navHash(name); window.scrollTo({ top: 0 }); }
 document.getElementById("tab-home").addEventListener("click", () => goTab("home"));
 // 도구 메뉴: 덜 쓰는 기능(습관·ETF 검진·목표)을 하나로 묶어 레버리지 계산이 먼저 보이게
 function closeTools() { const m = document.getElementById("toolsMenu"), b = document.getElementById("tab-tools"); if (m) m.hidden = true; if (b) b.setAttribute("aria-expanded", "false"); }
@@ -4663,10 +4681,10 @@ function closeTools() { const m = document.getElementById("toolsMenu"), b = docu
   document.addEventListener("click", e => { if (!m.hidden && !m.contains(e.target)) closeTools(); });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !m.hidden) { closeTools(); b.focus(); } });
 })();
-document.getElementById("tab-goal").addEventListener("click", () => { showTab("goal"); try { history.replaceState(null, "", "#goal"); } catch (_) {} });
-document.getElementById("tab-etf").addEventListener("click", () => { showTab("etf"); try { history.replaceState(null, "", "#etf"); } catch (_) {} });
-document.getElementById("tab-trades").addEventListener("click", () => { showTab("trades"); try { history.replaceState(null, "", "#trades"); } catch (_) {} });
-document.getElementById("tab-lev").addEventListener("click", () => { showTab("lev"); try { history.replaceState(null, "", "#lev"); } catch (_) {} });
+document.getElementById("tab-goal").addEventListener("click", () => { showTab("goal"); navHash("goal"); });
+document.getElementById("tab-etf").addEventListener("click", () => { showTab("etf"); navHash("etf"); });
+document.getElementById("tab-trades").addEventListener("click", () => { showTab("trades"); navHash("trades"); });
+document.getElementById("tab-lev").addEventListener("click", () => { showTab("lev"); navHash("lev"); });
 document.getElementById("levAdd").addEventListener("click", levAdd);
 document.querySelectorAll(".lt-side button").forEach(b => b.addEventListener("click", () => setSide(b.dataset.side)));
 document.getElementById("ltSave").addEventListener("click", saveLevTrade);
@@ -4688,7 +4706,61 @@ document.getElementById("levResults").addEventListener("click", e => {
   const sh = e.target.closest("[data-share]");
   if (sh && levShareGroups[sh.dataset.share]) shareCard(levCardData(levShareGroups[sh.dataset.share]), `portfit-${sh.dataset.share}.png`, document.getElementById("levShareMsg"));
 });
-window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if (["home", "etf", "trades", "lev", "goal"].includes(h)) showTab(h); });
+window.addEventListener("hashchange", () => { const h = location.hash.slice(1) || "home"; if (["home", "etf", "trades", "lev", "goal"].includes(h)) showTab(h); });
+
+// 창(대화상자)이 열린 채 '뒤로'를 누르면 앱이 꺼지지 않고 창만 닫히게 함
+(function () {
+  if (!window.HTMLDialogElement || !history.pushState) return;
+  const orig = HTMLDialogElement.prototype.showModal;
+  let skipPop = false;
+  HTMLDialogElement.prototype.showModal = function () {
+    orig.call(this);
+    if (!(history.state && history.state.pfDlg)) { try { history.pushState({ pfDlg: 1 }, "", location.href); } catch (_) {} }
+    if (!this._pfBack) {
+      this._pfBack = 1;
+      this.addEventListener("close", () => {
+        if (history.state && history.state.pfDlg && !document.querySelector("dialog[open]")) { skipPop = true; history.back(); }
+      });
+    }
+  };
+  window.addEventListener("popstate", () => {
+    if (skipPop) { skipPop = false; return; }
+    const open = [...document.querySelectorAll("dialog[open]")];
+    if (open.length) open[open.length - 1].close();
+    if (typeof closeTools === "function") closeTools();
+  });
+})();
+
+// 설치한 앱에서 맨 위에서 아래로 당기면 새로고침 (브라우저 기본 기능이 없는 앱 화면용)
+(function () {
+  if (!IS_STANDALONE || !("ontouchstart" in window)) return;
+  document.documentElement.style.overscrollBehaviorY = "contain";
+  const bar = document.createElement("div"); bar.className = "ptr"; bar.setAttribute("aria-hidden", "true"); bar.innerHTML = "<i></i>"; document.body.appendChild(bar);
+  let y0 = null, dy = 0;
+  addEventListener("touchstart", e => { y0 = (scrollY <= 0 && e.touches.length === 1 && !document.querySelector("dialog[open]")) ? e.touches[0].clientY : null; dy = 0; }, { passive: true });
+  addEventListener("touchmove", e => {
+    if (y0 == null) return; dy = e.touches[0].clientY - y0;
+    if (dy <= 0 || scrollY > 0) { bar.style.transform = ""; bar.classList.remove("on"); return; }
+    const d = Math.min(dy * 0.5, 80); bar.style.transform = `translate(-50%, ${d}px) rotate(${d * 4}deg)`; bar.classList.toggle("ready", d >= 64); bar.classList.add("on");
+  }, { passive: true });
+  addEventListener("touchend", () => {
+    if (y0 == null) return;
+    const ready = bar.classList.contains("ready"); y0 = null;
+    if (ready) { bar.classList.add("spin"); track("pull_refresh"); setTimeout(() => location.reload(), 250); }
+    else { bar.style.transform = ""; bar.classList.remove("on", "ready"); }
+  }, { passive: true });
+})();
+
+// 인터넷이 끊기면 위에 알려 주고, 다시 연결되면 못 받은 시세를 다시 받음
+(function () {
+  const bar = document.createElement("div"); bar.className = "net-bar"; bar.setAttribute("role", "status"); bar.hidden = true;
+  bar.textContent = "인터넷이 끊겼어요 · 마지막으로 받은 시세로 보여 드려요";
+  document.body.prepend(bar);
+  const set = () => { bar.hidden = navigator.onLine !== false; };
+  addEventListener("offline", set);
+  addEventListener("online", () => { set(); if (!levHist && levHistErr !== "loading") { levHistErr = null; levLoadHist(); } });
+  set();
+})();
 document.getElementById("levClear").addEventListener("click", () => { levState.pos = []; levSave(); renderLev(); });
 document.addEventListener("visibilitychange", () => { if (!document.hidden && !document.getElementById("view-lev").hidden) levRefresh(true); });
 
@@ -4760,7 +4832,7 @@ async function loadLatest() {
 }
 
 renderAll();
-loadLatest();
+whenIdle(loadLatest);
 setTimeout(() => { if (typeof levLoadHist === "function") levLoadHist(); }, 1500);
 </script>
 
