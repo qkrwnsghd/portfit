@@ -1,7 +1,8 @@
 // 포트핏 규칙 알림 서버 (Supabase Edge Function: alerts)
 // - 사용자가 직접 정한 매도 규칙(목표가·손절가)에 가격이 닿으면 폰으로 알림(웹 푸시)을 보내요.
 // - 2분마다 데이터베이스 예약 작업(pg_cron)이 action:"check"로 이 함수를 불러요. 예약 작업만 아는 열쇠(cron_key)로 확인해요.
-// - 규칙 종류: above(이 가격 이상), below(이 가격 이하), trail(규칙을 만든 뒤 최고가에서 N% 떨어지면)
+// - 규칙 종류: above(이 가격 이상), below(이 가격 이하), trail(규칙을 만든 뒤 최고가에서 N% 떨어지면),
+//   vol(1개월 변동성 예보가 N% 이상이면: 사이트의 lev_hist.json 최근 21거래일 기초자산 변동성으로 계산)
 // - 매시 3분에 action:"digest"로 불리면, 그 시각(한국 시간)에 받기로 한 사람에게 '아침 요약'을 보내요.
 // - 알림 암호화 열쇠(VAPID)는 처음 한 번 이 함수가 스스로 만들어 app_secrets 표에 저장해요. (채팅·코드에 비밀 열쇠가 나오지 않음)
 // - 종목을 추천하거나 사고팔라고 하지 않아요. 사용자가 정한 규칙과 사용자가 남긴 말만 다시 보여줘요.
@@ -111,14 +112,41 @@ async function pushTo(db: ReturnType<typeof admin>, userId: string, payload: Rec
 }
 const fmtP = (p: number, cur: string) => cur === "KRW" ? `${Math.round(p).toLocaleString("ko-KR")}원` : `$${p >= 1000 ? Math.round(p).toLocaleString("en-US") : p.toFixed(2)}`;
 
+// ----- 변동성 예보: 기초자산이 1개월 뒤 제자리여도 매일 리셋 때문에 녹는 비율 (사이트 levDrag와 같은 식) -----
+let volHist: { at: number; j: any } = { at: 0, j: null };
+async function volForecast(sym: string): Promise<number | null> {
+  if (!volHist.j || Date.now() - volHist.at > 1800_000) {
+    try { const r = await fetch(SITE + "lev_hist.json", { headers: { "User-Agent": UA } }); if (r.ok) volHist = { at: Date.now(), j: await r.json() }; } catch (_) { /* 이전 값 사용 */ }
+  }
+  const j = volHist.j; if (!j) return null;
+  const H = j.etf?.[sym] ? j : j.kr?.etf?.[sym] ? j.kr : null; if (!H) return null;
+  const e = H.etf[sym], U = H.under?.[e.u]; if (!U) return null;
+  const r: number[] = [];
+  for (let i = U.length - 1; i > 0 && r.length < 21; i--) if (U[i] && U[i - 1]) r.push(Math.log(U[i] / U[i - 1]));
+  if (r.length < 10) return null;
+  const m = r.reduce((a, b) => a + b, 0) / r.length, sd = Math.sqrt(r.reduce((a, b) => a + (b - m) ** 2, 0) / (r.length - 1)), L = Number(e.L);
+  return (1 - Math.exp(-L * (L - 1) / 2 * sd * sd * 20 - 0.01 * 21 / 252)) * 100;
+}
+
 async function check(db: ReturnType<typeof admin>) {
   const { data: rules } = await db.from("alert_rules").select("*").eq("active", true).limit(1000);
-  const syms = [...new Set((rules ?? []).map((r: { sym: string }) => r.sym))];
+  const syms = [...new Set((rules ?? []).filter((r: { kind: string }) => r.kind !== "vol").map((r: { sym: string }) => r.sym))];
   const quotes: Record<string, Quote | null> = {};
   await Promise.all(syms.map(async (s) => { quotes[s] = await quote(s); }));
   let fired = 0;
   const now = new Date().toISOString();
   for (const r of rules ?? []) {
+    if (r.kind === "vol") {
+      const f = await volForecast(r.sym); if (f == null) continue;
+      const v = +f.toFixed(2);
+      if (v < Number(r.price)) { await db.from("alert_rules").update({ last_price: v, checked_at: now }).eq("id", r.id); continue; }
+      const { data: claimed } = await db.from("alert_rules").update({ active: false, fired_at: now, fired_price: v, last_price: v, checked_at: now }).eq("id", r.id).eq("active", true).select("id");
+      if (!claimed || !claimed.length) continue;
+      const lines = [`1개월 변동성 예보 ${v.toFixed(1)}% (기준 ${r.price}%)`, "기초자산이 1개월 뒤 제자리여도 이만큼 녹을 수 있어요."];
+      if (r.note) lines.push(`내가 정한 규칙: ${r.note}`);
+      await pushTo(db, r.user_id, { title: `⚠️ ${LEV_NAME[r.sym] ?? r.sym} 변동성 주의`, body: lines.join("\n"), url: SITE + "#lev", tag: `rule-${r.id}` });
+      fired++; continue;
+    }
     const q = quotes[r.sym];
     if (!q) continue;
     let hit: boolean, extra: Record<string, unknown> = {};
