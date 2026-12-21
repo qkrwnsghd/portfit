@@ -147,6 +147,10 @@
 "s": "반도체",
 "t": "ADI"
 },
+"ANTHROPIC PBC": {
+"s": "IT",
+"t": "ANT"
+},
 "AON": {
 "s": "금융",
 "t": "AON"
@@ -478,6 +482,10 @@
 "CHARTER COMMUNICATIONS": {
 "s": "인터넷·플랫폼",
 "t": "CHTR"
+},
+"CHENIERE ENERGY": {
+"s": "에너지",
+"t": "LNG"
 },
 "CHEVRON": {
 "s": "에너지",
@@ -1279,6 +1287,10 @@
 "s": "IT",
 "t": "IBM"
 },
+"INTERNATIONAL BUSINESS MACHINES CDR": {
+"s": "",
+"t": null
+},
 "INTERNATIONAL FLAVORS AND FRAGRANCES": {
 "s": "소재",
 "t": "IFF"
@@ -2002,6 +2014,10 @@
 "ROCKWELL AUTOMATION": {
 "s": "산업재",
 "t": "ROK"
+},
+"ROIVANT SCIENCES": {
+"s": "헬스케어",
+"t": "ROIV"
 },
 "ROLLINS": {
 "s": "산업재",
