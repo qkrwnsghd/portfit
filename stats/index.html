@@ -562,6 +562,7 @@ function countUp(el, to) {
 }
 
 // ---------- 화면: 통계 ----------
+const kstDate = t => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul" }).format(new Date(t));   // 서버 시각(UTC) → 한국 날짜 YYYY-MM-DD
 const md = s => { const [, m, d] = String(s).split("-"); return `${+m}/${+d}`; };
 const mdLong = s => { const dt = new Date(s + "T00:00:00"); return `${dt.getMonth() + 1}월 ${dt.getDate()}일 (${WD[dt.getDay() || 7]})`; };
 function delta(cur, prev, label) {
@@ -577,8 +578,8 @@ function render(anim) {
   document.body.classList.remove("gate");
   const k = d.kpi, days = d.days, one = days === 1;
   const prevLabel = one ? "" : `지난 ${days}일 대비`;
-  const sincePv = d.since && d.since.pv ? String(d.since.pv).slice(0, 10) : null;
-  const sinceEv = d.since && d.since.events ? String(d.since.events).slice(0, 10) : null;
+  const sincePv = d.since && d.since.pv ? kstDate(d.since.pv) : null;
+  const sinceEv = d.since && d.since.events ? kstDate(d.since.events) : null;
   const pvPartial = !sincePv || sincePv > d.from;
   const pvChip = sincePv ? (pvPartial ? `<span class="chip">${md(sincePv)}부터</span>` : "") : `<span class="chip">기록 전</span>`;
   const people = (k.new || 0) + (k.returning || 0);
@@ -684,7 +685,7 @@ function drawTrend(anim) {
       v: m === "pv" ? pv : v, tick: (n - 1 - i) % step === 0 ? md(day) : "", title: mdLong(day),
       tip: [["방문자", fmt(v) + "명"], ["페이지뷰", fmt(pv)], ["새 방문", fmt(nw) + "명"]],
     }));
-    const sincePv = d.since && d.since.pv ? String(d.since.pv).slice(0, 10) : null;
+    const sincePv = d.since && d.since.pv ? kstDate(d.since.pv) : null;
     const from = m === "pv" && sincePv && sincePv > d.from ? d.daily.findIndex(r => r[0] >= sincePv) : 0;   // 페이지뷰는 기록 시작일부터 평균
     const vals = pts.map(p => p.v), live = vals.slice(Math.max(0, from)), sum = live.reduce((a, b) => a + b, 0), mx = Math.max(...vals), mi = vals.indexOf(mx);
     document.getElementById("metric").hidden = false;

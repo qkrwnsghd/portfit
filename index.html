@@ -3161,7 +3161,7 @@ function renderHome() {
 let etfCard = null, tradeCard = null, lastTradeSrc = null;
 const ANON_KEY = "portfit-anon-v1", VISIT_KEY = "portfit-visit-v1";
 const trackQueue = [], trackSeen = new Set();
-const NO_TRACK = (() => { try { return navigator.doNotTrack === "1" || window.doNotTrack === "1" || localStorage.getItem("portfit-notrack-v1") === "1"; } catch (_) { return false; } })();   // portfit-notrack-v1: 통계 화면에서 '이 기기 빼기'를 켠 운영자 기기
+const NO_TRACK = (() => { try { return navigator.doNotTrack === "1" || window.doNotTrack === "1" || localStorage.getItem("portfit-notrack-v1") === "1" || navigator.webdriver || /bot|crawl|spider|slurp|headless|lighthouse|scrap|preview|facebookexternalhit/i.test(navigator.userAgent); } catch (_) { return false; } })();   // portfit-notrack-v1: 통계 화면에서 '이 기기 빼기'를 켠 운영자 기기 · 검색 로봇과 자동 점검 브라우저도 방문 통계(pv)와 똑같이 뺌
 function anonId() {
   let id = null; try { id = localStorage.getItem(ANON_KEY); } catch (_) {}
   if (!id) { id = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2)); try { localStorage.setItem(ANON_KEY, id); } catch (_) {} }
