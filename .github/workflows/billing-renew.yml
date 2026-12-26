@@ -1,0 +1,28 @@
+# 포트핏 플러스 매월 자동결제 — 매일 한 번, 결제일이 된 구독을 결제해요.
+# ⚠️ 저장소 Secrets에 BILLING_CRON_SECRET(= Supabase billing 함수의 CRON_SECRET과 같은 값)을 넣기 전에는 아무것도 하지 않아요.
+#    켜는 순서: docs/결제_켜는_방법.md
+name: 플러스 자동결제
+
+on:
+  schedule:
+    - cron: "37 1 * * *"      # 매일 10:37 KST (GitHub가 늦게 돌려도 하루 안에만 돌면 됨)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  renew:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: 자동결제 실행
+        env:
+          CRON_SECRET: ${{ secrets.BILLING_CRON_SECRET }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then echo "아직 결제를 켜지 않았어요 (BILLING_CRON_SECRET 없음). 건너뜀."; exit 0; fi
+          res=$(curl -sS -m 120 -X POST "https://qrtzhjleopsimxcekbgo.supabase.co/functions/v1/billing" \
+            -H "Content-Type: application/json" -H "x-cron-secret: $CRON_SECRET" \
+            -d '{"action":"renew"}')
+          echo "$res"
+          echo "$res" | grep -q '"ok":true' || { echo "자동결제 함수가 실패했어요"; exit 1; }

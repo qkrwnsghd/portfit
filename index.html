@@ -716,6 +716,20 @@ footer a { color: var(--accent); }
 .plus-item p { margin: 0 0 8px; }
 .plus-item .btns { margin-top: 6px; }
 .plus-poll { margin-top: 12px; }
+.plan-cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.plan { border: 1px solid var(--line); border-radius: 12px; padding: 12px; background: var(--surface); min-width: 0; }
+.plan.plus { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.plan h3 { margin: 0; font-size: 14px; }
+.plan-price { margin: 2px 0 8px; font-size: 18px; font-weight: 800; font-family: var(--font-num); }
+.plan-price small { display: block; font-family: inherit; font-size: 11.5px; font-weight: 600; color: var(--accent); }
+.plan ul, .plan-list { margin: 0; padding-left: 16px; font-size: 12.5px; line-height: 1.55; color: var(--muted); }
+.plan.plus ul { color: var(--ink); }
+.plan-cta { margin-top: 10px; }
+.plan-cta > button { width: 100%; }
+.plan-done { margin: 0; color: var(--accent); font-weight: 600; }
+.acct label.chk { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 1.5; }
+.acct label.chk input { width: auto; margin-top: 3px; flex: 0 0 auto; }
+@media (max-width: 360px) { .plan-cmp { grid-template-columns: 1fr; } }
 .plus-poll .g-quick button { flex: 1 1 auto; }
 #prSheet { position: fixed; inset: 0; z-index: 1000; overflow: auto; background: rgba(0,0,0,.6); padding: 16px 10px 40px; }
 #prSheet .pr-bar { position: sticky; top: 0; z-index: 2; display: flex; gap: 8px; justify-content: flex-end; max-width: 760px; margin: 0 auto 10px; }
@@ -1041,6 +1055,12 @@ footer a { color: var(--accent); }
     </div>
   </dialog>
 
+  <dialog id="plusDlg" aria-labelledby="plus-title">
+    <form method="dialog" class="acct" id="plusForm" novalidate>
+      <div class="acct-head"><h2 id="plus-title">포트핏 플러스</h2><button type="button" class="x" id="plusClose" aria-label="닫기">×</button></div>
+      <div id="plusBody"></div>
+    </form>
+  </dialog>
   <dialog id="acctDlg" aria-labelledby="acct-title">
     <form method="dialog" class="acct" id="acctForm" novalidate>
       <div class="acct-head"><h2 id="acct-title">로그인</h2><button type="button" class="x" id="acctClose" aria-label="닫기">×</button></div>
@@ -1081,7 +1101,7 @@ footer a { color: var(--accent); }
     <div><b>매매 습관 진단:</b> 붙여넣은 거래내역 원본과 무료 글자 인식용 캡처는 이 브라우저 안에서만 처리하고 서버로 보내지 않아요. 로그인하면 진단 요약과 레버리지 탭에 불러온 매수 기록만 계정에 저장돼요. AI 캡처 인식을 쓰면 캡처 이미지를 AI(Anthropic)로 보내 읽고, 이미지는 저장하지 않아요. 지표는 행동재무학의 처분효과(이익은 빨리, 손실은 늦게 파는 경향) 등을 참고한 베타 기준이에요.</div>
     </details>
     <div>포트핏은 입력한 정보를 바탕으로 현재 상태를 계산해 보여줄 뿐, 특정 금융투자상품의 매매를 권유하지 않습니다. 투자 판단과 책임은 이용자 본인에게 있습니다.</div>
-    <div><a href="https://qkrwnsghd.github.io/portfit/method/" target="_blank" rel="noopener">계산 방법 · 만든 사람</a> · <button type="button" class="link-btn" id="fbFoot">의견 보내기</button> · <a href="https://qkrwnsghd.github.io/portfit/terms.html" target="_blank" rel="noopener">이용약관</a> · <a href="https://qkrwnsghd.github.io/portfit/privacy.html" target="_blank" rel="noopener"><b>개인정보처리방침</b></a></div>
+    <div><a href="https://qkrwnsghd.github.io/portfit/method/" target="_blank" rel="noopener">계산 방법 · 만든 사람</a> · <a href="https://qkrwnsghd.github.io/portfit/b2b/" target="_blank" rel="noopener">증권사 협업</a> · <button type="button" class="link-btn" id="fbFoot">의견 보내기</button> · <a href="https://qkrwnsghd.github.io/portfit/terms.html" target="_blank" rel="noopener">이용약관</a> · <a href="https://qkrwnsghd.github.io/portfit/privacy.html" target="_blank" rel="noopener"><b>개인정보처리방침</b></a></div>
   </footer>
 </div>
 
@@ -2856,7 +2876,7 @@ async function acctAuth(kind) {
   const { data, error } = kind === "signup" ? await sb.auth.signUp({ email, password }) : await sb.auth.signInWithPassword({ email, password });
   if (error) { acctStatus(authKo(error), true); return; }
   if (!data.session) { acctStatus("가입은 됐지만 이메일 인증이 켜져 있어요. Supabase에서 'Confirm email'을 꺼 주세요.", true); return; }
-  sbUser = data.session.user; track(kind === "signup" ? "signup" : "login"); acctStatus("불러오는 중…"); await syncPull(); checkAiServer();
+  sbUser = data.session.user; track(kind === "signup" ? "signup" : "login"); acctStatus("불러오는 중…"); await syncPull(); checkAiServer(); plusLoadSub();
   if (!document.getElementById("view-home").hidden) renderHome();
   if (!document.getElementById("view-lev").hidden) alInit();
 }
@@ -2949,6 +2969,7 @@ async function initAccount() {
   checkAiServer();
   if (!document.getElementById("view-home").hidden) renderHome();
   if (!document.getElementById("view-lev").hidden) alInit();
+  plusAfterAuth();
 }
 
 function openNewPw(sub) {
@@ -4402,6 +4423,130 @@ function renderHomeLev() {
 // ---------- 포트핏 플러스 (베타 기간 무료): 계좌별 관리 · 월간 리포트 · 거래내역 파일 · 규칙 알림 ----------
 // 정식 유료화 전(시세 데이터 계약·법률 확인 전)이라 결제는 없고, 모두 무료로 열어 둠. 반응은 익명 통계(events)로만 모음
 const LEV_ACCT_KEY = "portfit-lev-acct-v1";           // 계좌 필터 (이 기기에만 저장)
+// ----- 포트핏 플러스: 요금 안내 · 출시 알림 · (나중에 켤) 정기결제 -----
+// 결제는 지금 꺼 둠. 켜는 순서: docs/결제_켜는_방법.md (사업자등록 → 토스페이먼츠 자동결제 계약 → 서버 비밀값 → 아래 on: true)
+const PAY = { on: false, clientKey: "", price: 3000, sdk: "https://js.tosspayments.com/v2/standard" };
+const PLUS_WAIT_KEY = "portfit-plus-wait-v1";
+let plusSub = null;                         // 로그인한 사람의 구독 상태 {status, current_period_end, card_company, card_number}
+const PLUS_FREE = ["손익 다섯 조각 분해 · 본전까지 거리", "원인 분석 · 변동성 손실 타임라인", "시나리오 · 성적표 · 보유 기간별 성적", "공유 이미지 · 캡처 불러오기"];
+const PLUS_PAID = ["월간 손익 리포트 (PDF 저장)", "계좌별로 보기", "거래내역 파일 한 번에 불러오기", "내 규칙 알림 · 아침 요약"];
+function plusActive() {
+  if (!PAY.on) return true;                 // 결제를 켜기 전(베타)에는 모두 무료
+  return !!(plusSub && ["active", "canceled", "past_due"].includes(plusSub.status) && plusSub.current_period_end && new Date(plusSub.current_period_end) > new Date());
+}
+function plusGate(feature) { if (plusActive()) return true; track("plus_gate", { f: feature }); openPlusDlg(feature); return false; }
+function plusPlanHTML() {
+  const waited = loadJSON(PLUS_WAIT_KEY, null), won3 = PAY.price.toLocaleString("ko-KR");
+  const act = plusActive() && PAY.on;
+  const btn = !PAY.on
+    ? (waited ? `<p class="fine plan-done">✓ 출시 알림을 신청했어요 (${esc(waited.email || "")}). 출시되면 가장 먼저 메일로 알려 드릴게요.</p>` : `<button type="button" class="primary" data-plus-open="wait">출시 알림 받기</button>`)
+    : act ? `<button type="button" data-plus-open="manage">내 구독 관리</button>` : `<button type="button" class="primary" data-plus-open="start">플러스 시작하기 · 월 ${won3}원</button>`;
+  return `<div class="plan-cmp" role="group" aria-label="무료와 플러스 비교">
+      <div class="plan"><h3>무료</h3><p class="plan-price">0원</p><ul>${PLUS_FREE.map(x => `<li>${x}</li>`).join("")}</ul></div>
+      <div class="plan plus"><h3>플러스</h3><p class="plan-price">월 ${won3}원 <small>${PAY.on ? (act ? "이용 중" : "") : "정식 출시 예정"}</small></p><ul>${PLUS_PAID.map(x => `<li>${x}</li>`).join("")}</ul></div>
+    </div>
+    <div class="plan-cta">${btn}${PAY.on ? "" : `<p class="fine" style="margin:6px 0 0">지금은 베타 기간이라 플러스 기능도 모두 무료예요. 핵심 계산(무료)은 정식 출시 뒤에도 계속 무료예요.</p>`}</div>`;
+}
+function openPlusDlg(mode) {
+  const dlg = document.getElementById("plusDlg"), body = document.getElementById("plusBody"), won3 = PAY.price.toLocaleString("ko-KR");
+  const fl = { report: "월간 손익 리포트", csv: "거래내역 파일 불러오기", alert: "내 규칙 알림", acct: "계좌별 보기" }[mode];
+  if (!PAY.on || mode === "wait") {
+    const em = (sbUser && sbUser.email) || "";
+    body.innerHTML = `<p class="sub">플러스가 정식 출시되면 가장 먼저 메일로 알려 드릴게요. 지금은 베타 기간이라 모든 기능을 무료로 쓸 수 있어요.</p>
+      <label>이메일<input id="pwEmail" type="email" autocomplete="email" inputmode="email" maxlength="200" placeholder="you@example.com" value="${esc(em)}"></label>
+      <label class="chk"><input type="checkbox" id="pwAgree"> <span>출시 안내 메일을 받기 위해 이메일을 수집·이용하는 데 동의해요. 안내를 보낸 뒤 또는 요청하면 지워요. (<a href="privacy.html" target="_blank" rel="noopener">개인정보처리방침</a>)</span></label>
+      <div class="btns"><button type="button" class="primary" id="pwSend">알림 신청하기</button></div>
+      <p class="fine" id="pwStatus" role="status"></p>`;
+    document.getElementById("pwSend").addEventListener("click", plusJoinWait);
+  } else if (!sbUser) {
+    body.innerHTML = `<p class="sub">${fl ? `<b>${josa(fl, "은는")}</b> 플러스 기능이에요. ` : ""}플러스는 로그인한 계정에 연결돼요. 먼저 로그인해 주세요.</p>
+      <div class="btns"><button type="button" class="primary" id="plusLogin">로그인하기</button></div>`;
+    document.getElementById("plusLogin").addEventListener("click", () => { dlg.close(); document.getElementById("acctBtn").click(); });
+  } else if (!plusActive()) {
+    body.innerHTML = `<p class="sub">${fl ? `<b>${josa(fl, "은는")}</b> 플러스 기능이에요. ` : ""}월 ${won3}원으로 아래 기능을 모두 쓸 수 있어요.</p>
+      <ul class="plan-list">${PLUS_PAID.map(x => `<li>${x}</li>`).join("")}</ul>
+      <div class="btns"><button type="button" class="primary" id="plusPay">카드 등록하고 시작하기 · 월 ${won3}원</button></div>
+      <p class="fine">카드 정보는 토스페이먼츠 창에서만 입력되고 포트핏에는 저장되지 않아요. 등록하면 오늘 첫 달 요금이 결제되고, 그 뒤 매달 같은 날 자동으로 결제돼요. 언제든 해지할 수 있고, 해지해도 이미 낸 기간이 끝날 때까지 쓸 수 있어요. 자세한 내용은 <a href="terms.html" target="_blank" rel="noopener">이용약관</a>을 보세요.</p>
+      <p class="fine" id="plusPayStatus" role="status"></p>`;
+    document.getElementById("plusPay").addEventListener("click", plusStartPay);
+  } else {
+    const end = plusSub.current_period_end ? new Date(plusSub.current_period_end).toLocaleDateString("ko-KR") : "";
+    const st = { active: `다음 결제일 ${end}`, canceled: `해지 예약됨 · ${end}까지 사용`, past_due: "결제에 실패했어요. 카드를 확인해 주세요." }[plusSub.status] || "";
+    body.innerHTML = `<p class="sub"><b>플러스 이용 중</b> · ${st}</p>
+      ${plusSub.card_company || plusSub.card_number ? `<p class="fine">결제 카드: ${esc([plusSub.card_company, plusSub.card_number].filter(Boolean).join(" "))}</p>` : ""}
+      <div class="btns">${plusSub.status === "canceled" ? `<button type="button" class="primary" id="plusPay">다시 구독하기</button>` : `<button type="button" id="plusPay">카드 바꾸기</button><button type="button" id="plusCancel">구독 해지</button>`}</div>
+      <p class="fine" id="plusPayStatus" role="status"></p>`;
+    document.getElementById("plusPay").addEventListener("click", plusStartPay);
+    const c = document.getElementById("plusCancel"); if (c) c.addEventListener("click", plusCancel);
+  }
+  if (!dlg.open) dlg.showModal();
+  track("plus_dlg", { m: mode || "" });
+}
+async function plusJoinWait() {
+  const st = document.getElementById("pwStatus"), email = document.getElementById("pwEmail").value.trim(), agree = document.getElementById("pwAgree").checked;
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { st.textContent = "이메일 주소를 확인해 주세요."; return; }
+  if (!agree) { st.textContent = "동의에 체크해 주세요. 메일을 보내려면 이메일이 필요해요."; return; }
+  st.textContent = "신청하는 중…";
+  try {
+    if (!sbReady) { if (!window.supabase) await loadSbLib(); if (!sb) sb = window.supabase.createClient(SB_URL, SB_KEY); }
+    const row = { email, consent: true, source: "app" }; if (sbUser) row.user_id = sbUser.id;
+    const { error } = await sb.from("plus_waitlist").insert(row);
+    if (error && error.code !== "23505") throw error;               // 이미 신청한 이메일이면 그대로 완료로 봄
+    saveJSON(PLUS_WAIT_KEY, { email, t: Date.now() }); track("plus_waitlist");
+    st.textContent = "신청했어요! 출시되면 메일로 알려 드릴게요.";
+    setTimeout(() => { const d = document.getElementById("plusDlg"); if (d.open) d.close(); renderPlus(); }, 1200);
+  } catch (e) { st.textContent = "지금은 신청을 받지 못했어요. 잠시 뒤 다시 시도해 주세요."; track("plus_waitlist_fail", { m: String(e && (e.code || e.message) || e).slice(0, 40) }); }
+}
+async function plusLoadSub() {
+  if (!PAY.on || !sbReady || !sbUser) { plusSub = null; return; }
+  try { const { data } = await sb.from("subscriptions").select("status,plan,amount,current_period_end,card_company,card_number").eq("user_id", sbUser.id).maybeSingle(); plusSub = data || null; } catch (_) { plusSub = null; }
+  renderPlus();
+}
+async function plusStartPay() {
+  const st = document.getElementById("plusPayStatus");
+  if (!PAY.on || !PAY.clientKey || !sbUser) return;
+  st.textContent = "결제 창을 여는 중…";
+  try {
+    if (!window.TossPayments) await new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = PAY.sdk; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
+    const back = location.origin + location.pathname;
+    const payment = window.TossPayments(PAY.clientKey).payment({ customerKey: "pf_" + sbUser.id });
+    track("plus_pay_start");
+    await payment.requestBillingAuth({ method: "CARD", successUrl: back + "?billing=success", failUrl: back + "?billing=fail", customerEmail: sbUser.email || undefined });
+  } catch (e) { st.textContent = "결제 창을 열지 못했어요. 잠시 뒤 다시 시도해 주세요."; }
+}
+async function plusCancel() {
+  const st = document.getElementById("plusPayStatus");
+  if (!confirmTwice(document.getElementById("plusCancel"), "한 번 더 누르면 해지돼요")) return;
+  st.textContent = "해지하는 중…";
+  const { data, error } = await sb.functions.invoke("billing", { body: { action: "cancel" } });
+  if (error || !data || !data.ok) { st.textContent = "해지하지 못했어요. 잠시 뒤 다시 시도하거나 의견 보내기로 알려 주세요."; return; }
+  track("plus_cancel"); await plusLoadSub(); openPlusDlg("manage");
+}
+// 버튼을 한 번 더 눌러야 실행 (실수 방지, 확인 창을 띄우지 않음)
+function confirmTwice(btn, msg) {
+  if (!btn) return true;
+  if (btn.dataset.armed === "1") return true;
+  btn.dataset.armed = "1"; const old = btn.textContent; btn.textContent = msg;
+  setTimeout(() => { btn.dataset.armed = ""; btn.textContent = old; }, 4000);
+  return false;
+}
+// 토스페이먼츠 카드 등록 창에서 돌아왔을 때
+async function plusAfterAuth() {
+  await plusLoadSub();
+  const q = new URLSearchParams(location.search), b = q.get("billing");
+  if (!b) return;
+  history.replaceState(history.state, "", location.pathname + "#lev/manage");
+  goTab("lev/manage");
+  if (b === "fail") { track("plus_pay_fail", { c: q.get("code") || "" }); openPlusDlg("start"); const st = document.getElementById("plusPayStatus"); if (st) st.textContent = q.get("message") || "카드 등록을 마치지 못했어요."; return; }
+  if (!sbUser || !q.get("authKey")) return;
+  openPlusDlg("start"); const st = document.getElementById("plusPayStatus"); if (st) st.textContent = "카드를 등록하고 결제하는 중…";
+  const { data, error } = await sb.functions.invoke("billing", { body: { action: "issue", authKey: q.get("authKey"), customerKey: q.get("customerKey") } });
+  if (error || !data || !data.ok) { if (st) st.textContent = (data && data.message) || "결제를 마치지 못했어요. 카드를 확인하고 다시 시도해 주세요."; track("plus_pay_fail", { c: (data && data.code) || "err" }); return; }
+  track("plus_paid", { c: data.charged ? 1 : 0 });
+  await plusLoadSub(); openPlusDlg("manage");
+}
+document.getElementById("plusClose").addEventListener("click", () => document.getElementById("plusDlg").close());
+document.addEventListener("click", e => { const b = e.target.closest("[data-plus-open]"); if (b) openPlusDlg(b.dataset.plusOpen); });
 const PLUS_POLL_KEY = "portfit-plus-poll-v1";
 const LEV_ACCT_PRESET = ["토스증권", "키움증권", "미래에셋증권", "한국투자증권", "삼성증권", "NH투자증권", "KB증권", "하나증권", "ISA", "연금저축"];
 let levAcct = loadJSON(LEV_ACCT_KEY, "");
@@ -4428,8 +4573,8 @@ function plusAcctHTML() {
 function renderPlus() {
   const box = document.getElementById("levPlus"); if (!box) return;
   const real = !levSample && levState.pos.length > 0, voted = loadJSON(PLUS_POLL_KEY, null);
-  box.innerHTML = `<h2>포트핏 플러스 <span class="pill good">베타 · 지금은 무료</span></h2>
-    <p class="sub" style="margin:0">정식 출시 때 유료로 바뀔 수 있는 기능이에요. 지금은 결제 없이 모두 쓸 수 있어요.</p>
+  box.innerHTML = `<h2>포트핏 플러스 ${PAY.on ? (plusActive() ? `<span class="pill good">이용 중</span>` : "") : `<span class="pill good">베타 · 지금은 무료</span>`}</h2>
+    ${plusPlanHTML()}
     <div class="plus-grid">
       <div class="plus-item"><h3>📊 월간 손익 리포트</h3><p class="fine">이번 달 시세 움직임과 지금 손익을 원인별로 정리해서 PDF로 저장해요.</p>
         <div class="btns"><button type="button" class="primary" id="plusReport"${real && levHist ? "" : " disabled"}>리포트 만들기</button></div>
@@ -4442,8 +4587,9 @@ function renderPlus() {
     </div>
     <div class="plus-poll" id="plusPoll">${voted ? `<p class="fine">의견 고마워요! (${esc(voted)})</p>` : `<p class="fine" style="margin:0 0 6px"><b>정식 출시 때 플러스가 월 3,000원이라면 쓰실 건가요?</b> 답은 익명으로만 모아요.</p>
       <div class="g-quick" role="group" aria-label="플러스 이용 의향">${["쓸게요", "고민돼요", "안 쓸래요"].map(a => `<button type="button" data-poll="${a}">${a}</button>`).join("")}</div>`}</div>`;
-  const rb = document.getElementById("plusReport"); if (rb) rb.addEventListener("click", openMonthlyReport);
-  document.getElementById("plusAlert").addEventListener("click", () => { const el = document.getElementById("alertBox"); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); track("plus_alert"); });
+  const rb = document.getElementById("plusReport"); if (rb) rb.addEventListener("click", () => { if (plusGate("report")) openMonthlyReport(); });
+  const csvLabel = document.getElementById("plusCsv").closest("label"); if (csvLabel) csvLabel.addEventListener("click", e => { if (!plusActive()) { e.preventDefault(); plusGate("csv"); } });
+  document.getElementById("plusAlert").addEventListener("click", () => { if (!plusGate("alert")) return; const el = document.getElementById("alertBox"); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); track("plus_alert"); });
   document.getElementById("plusCsv").addEventListener("change", e => {
     const f = e.target.files && e.target.files[0]; e.target.value = "";
     if (!f) return;
@@ -4993,7 +5139,7 @@ runTrades();
 showTab(location.hash.slice(1));
 (() => {
   const e = new URLSearchParams(location.search).get("etf");
-  if (e) { repState.sym = e.toUpperCase(); goTab("lev"); track("rep_open", { s: repState.sym }); }
+  if (e) { repState.sym = e.toUpperCase(); goTab("lev/sim"); setTimeout(() => { const r = document.getElementById("levReport"); if (r) r.scrollIntoView({ block: "start" }); }, 400); track("rep_open", { s: repState.sym }); }   // 성적표는 시뮬레이션 작은 탭에 있음
 })();
 initAccount().then(() => flushTrack());
 trackVisit();

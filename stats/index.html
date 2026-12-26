@@ -268,7 +268,7 @@ const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const WD = ["", "월", "화", "수", "목", "금", "토", "일"];
 
 // ---------- 이름표 ----------
-const PAGE = { "/": "앱", "/about/": "소개 페이지", "/method/": "계산 방법", "/delete-account/": "계정 삭제 안내", "/privacy.html": "개인정보 처리방침", "/terms.html": "이용약관" };
+const PAGE = { "/": "앱", "/about/": "소개 페이지", "/method/": "계산 방법", "/delete-account/": "계정 삭제 안내", "/b2b/": "증권사 협업 페이지", "/privacy.html": "개인정보 처리방침", "/terms.html": "이용약관" };
 const TAB = { home: "홈", etf: "ETF 검진", trades: "매매 습관", lev: "레버리지", goal: "목표" };
 const INAPP = { kakao: "카카오톡", naver: "네이버 앱", instagram: "인스타그램", facebook: "페이스북", threads: "스레드", line: "라인", daum: "다음 앱", band: "밴드", everytime: "에브리타임", x: "X(트위터)" };
 const HOSTS = [
@@ -290,7 +290,7 @@ const FEAT = {
   lev_capture: "캡처로 불러오기", lev_scenario: "시나리오", lev_fx: "환율 입력", etf_custom: "ETF 검진 실행", trades_run: "매매 습관 진단",
   diag_saved: "진단 저장", goal_saved: "목표 저장", goal_log: "목표 기록", rules_saved: "매매 규칙 저장", alert_rule: "알림 규칙 추가",
   alert_enable: "알림 켜기", alert_digest: "요약 알림", theme: "테마 바꾸기", plus_report: "리포트", plus_report_print: "리포트 인쇄",
-  plus_csv: "CSV 불러오기", plus_alert: "알림 바로가기", plus_acct: "계좌 이름", plus_acct_filter: "계좌별 보기", plus_poll: "설문 응답", quick_start: "첫 화면 바로 계산", quick_demo: "첫 화면 예시 보기", tools_menu: "도구 메뉴", pull_refresh: "당겨서 새로고침", timeline_open: "변동성 손실 타임라인", lev_pane: "레버리지 작은 탭 이동", lev_jump: "ETF 카드로 바로 가기", lev_top: "맨 위로", why_sym: "원인 분석 ETF 바꾸기", hist_fail: "시세 불러오기 실패",
+  plus_csv: "CSV 불러오기", plus_alert: "알림 바로가기", plus_acct: "계좌 이름", plus_acct_filter: "계좌별 보기", plus_poll: "설문 응답", quick_start: "첫 화면 바로 계산", quick_demo: "첫 화면 예시 보기", tools_menu: "도구 메뉴", pull_refresh: "당겨서 새로고침", timeline_open: "변동성 손실 타임라인", plus_dlg: "플러스 안내 열기", plus_waitlist: "출시 알림 신청", plus_gate: "플러스 기능 잠금 만남", plus_pay_start: "결제 창 열기", plus_paid: "결제 완료", plus_cancel: "구독 해지", lev_pane: "레버리지 작은 탭 이동", lev_jump: "ETF 카드로 바로 가기", lev_top: "맨 위로", why_sym: "원인 분석 ETF 바꾸기", hist_fail: "시세 불러오기 실패",
 };
 const OS = { ios: "iPhone·iPad", android: "안드로이드", mac: "Mac", win: "Windows", chromeos: "크롬북", linux: "리눅스", other: "기타" };
 const BR = { safari: "사파리", chrome: "크롬", samsung: "삼성 인터넷", whale: "웨일", edge: "엣지", firefox: "파이어폭스", inapp: "앱 속 브라우저", other: "기타" };
@@ -612,6 +612,7 @@ function render(anim) {
     <section class="card"><div class="card-h"><h2>많이 쓴 기능</h2><span class="meta">사람 수</span></div><div id="feat"></div></section>
     <section class="card"><div class="card-h"><h2>관심 ETF</h2><span class="meta">본 사람</span></div><div id="etfs"></div></section>
     <section class="card"><div class="card-h"><h2>플러스 이용 의향</h2><span class="meta">월 3,000원이라면</span></div><div id="poll"><p class="foot-note">불러오는 중…</p></div></section>
+    <section class="card"><div class="card-h"><h2>플러스 출시 알림 · 구독</h2><span class="meta">전체 기간</span></div><div id="money"><p class="foot-note">불러오는 중…</p></div></section>
 
     <section class="card wide"><div class="settings">
       <label class="switch"><input type="checkbox" id="exSw"${d.me && d.me.excluded ? " checked" : ""}><span class="sw"></span>이 기기 방문 빼기</label>
@@ -622,7 +623,7 @@ function render(anim) {
 
   document.querySelectorAll("[data-c]").forEach(el => anim ? countUp(el, +el.dataset.c) : (el.textContent = fmt(+el.dataset.c)));
   drawTrend(anim);
-  drawSources(); drawPages(); drawDevice(); drawHours(anim); drawFeatures(); drawEtfs(); drawPoll();
+  drawSources(); drawPages(); drawDevice(); drawHours(anim); drawFeatures(); drawEtfs(); drawPoll(); drawMoney();
 
   document.querySelectorAll("#metric button").forEach(b => {
     b.setAttribute("aria-pressed", String(b.dataset.m === state.metric));
@@ -650,6 +651,20 @@ async function drawPoll() {
   } catch (e) {
     el.innerHTML = e.kind === "missing" ? `<p class="foot-note">Supabase SQL Editor에서 <b>supabase/setup_poll.sql</b>을 한 번 실행하면 여기에 결과가 나와요.</p>` : `<p class="foot-note">설문 결과를 불러오지 못했어요.</p>`;
   }
+}
+// 출시 알림 신청 수(supabase/setup_waitlist.sql)와 구독·매출(setup_billing.sql, 결제를 켠 뒤)
+async function drawMoney() {
+  const el = document.getElementById("money"); if (!el) return;
+  const out = [];
+  try {
+    const w = await rpc("portfit_waitlist", { k: state.key });
+    out.push(`<div class="kpis" style="margin:0"><div class="kpi"><div class="kpi-l">출시 알림 신청</div><div class="kpi-v">${fmt(w.total)}<small>명</small></div></div><div class="kpi"><div class="kpi-l">최근 7일</div><div class="kpi-v">${fmt(w.week)}<small>명</small></div></div><div class="kpi"><div class="kpi-l">그중 회원</div><div class="kpi-v">${fmt(w.members)}<small>명</small></div></div></div>`);
+  } catch (e) { out.push(e.kind === "missing" ? `<p class="foot-note">Supabase SQL Editor에서 <b>supabase/setup_waitlist.sql</b>을 실행하면 출시 알림 신청 수가 나와요.</p>` : `<p class="foot-note">출시 알림 신청 수를 불러오지 못했어요.</p>`); }
+  try {
+    const b = await rpc("portfit_billing", { k: state.key });
+    out.push(`<div class="kpis" style="margin:10px 0 0"><div class="kpi"><div class="kpi-l">구독 중</div><div class="kpi-v">${fmt(b.active)}<small>명</small></div></div><div class="kpi"><div class="kpi-l">해지 예약</div><div class="kpi-v">${fmt(b.canceled)}<small>명</small></div></div><div class="kpi"><div class="kpi-l">이번 달 매출</div><div class="kpi-v">${fmt(b.month_revenue)}<small>원</small></div></div><div class="kpi"><div class="kpi-l">누적 매출</div><div class="kpi-v">${fmt(b.total_revenue)}<small>원</small></div></div></div>`);
+  } catch (e) { out.push(`<p class="foot-note">결제는 아직 꺼져 있어요. 결제를 켜면 구독자 수와 매출이 여기에 나와요.</p>`); }
+  el.innerHTML = out.join("");
 }
 function drawTrend(anim) {
   const d = state.data, m = state.metric, one = d.days === 1, el = document.getElementById("trend");
